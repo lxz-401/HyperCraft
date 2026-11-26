@@ -33,9 +33,22 @@ import com.sevtinge.hypercraft.R
 import com.sevtinge.hypercraft.common.log.AndroidLog
 import com.sevtinge.hypercraft.hooker.systemui.template.TemplateLoadResult
 import com.sevtinge.hypercraft.hooker.systemui.template.TemplateRepository
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.ApplyPlan
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.ApplyResult
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.DeviceProfile
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.PrefsStyleValueStore
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCapabilities
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCategory
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleTemplate
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateApplier
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateIssue
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidation
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidator
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.categories
+import com.sevtinge.hypercraft.libhook.utils.api.DeviceHelper.System.getAndroidVersion
 import com.sevtinge.hypercraft.libhook.utils.api.DeviceHelper.System.getHyperOSVersion
+import com.sevtinge.hypercraft.utils.DialogHelper
+import fan.appcompat.app.AlertDialog
 import fan.appcompat.app.Fragment
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -80,7 +93,7 @@ class TemplateGalleryFragment : Fragment() {
 
         val list = view.findViewById<RecyclerView>(R.id.template_list)
         val cardAdapter = TemplateCardAdapter(
-            onApply = { },
+            onApply = ::requestApply,
             onMore = { _, _ -> },
         )
         adapter = cardAdapter
@@ -174,6 +187,118 @@ class TemplateGalleryFragment : Fragment() {
             ).show()
         }
     }
+
+    /**
+     * Validates and plans [template] off the main thread, then asks the user to
+     * confirm before anything is written. The dialog can outlive the fragment
+     * view, so every callback re-checks the view.
+     */
+    private fun requestApply(template: StyleTemplate) {
+        val minHyperOS = template.minHyperOS
+        if (minHyperOS != null && minHyperOS > getHyperOSVersion()) {
+            toast(R.string.template_apply_blocked)
+            return
+        }
+
+        val exec = executor ?: return
+        exec.execute {
+            val validation = TemplateValidator(capabilities()).validate(template, deviceProfile())
+            val plan = if (validation.isApplicable) {
+                TemplateApplier(PrefsStyleValueStore()).plan(validation.normalizedValues)
+            } else {
+                null
+            }
+            val target = view ?: return@execute
+            target.post {
+                if (view == null || !isAdded) return@post
+                if (plan == null) {
+                    showIssues(validation.errors.map(::describe))
+                } else {
+                    confirmApply(template, validation, plan)
+                }
+            }
+        }
+    }
+
+    private fun confirmApply(
+        template: StyleTemplate,
+        validation: TemplateValidation,
+        plan: ApplyPlan,
+    ) {
+        if (view == null || !isAdded) return
+        if (plan.changes.isEmpty()) {
+            toast(R.string.template_no_changes)
+            return
+        }
+
+        var message = getString(R.string.template_apply_confirm_message, plan.changes.size)
+        if (validation.warnings.isNotEmpty()) {
+            val warnings = validation.warnings.joinToString("\n• ", transform = ::describe)
+            message += "\n\n" + getString(R.string.template_apply_warnings, warnings)
+        }
+
+        AlertDialog.Builder(requireContext())
+            .setTitle(getString(R.string.template_apply_confirm_title, displayName(template)))
+            .setMessage(message)
+            .setPositiveButton(R.string.template_apply) { _, _ ->
+                val exec = executor ?: return@setPositiveButton
+                exec.execute {
+                    val result = TemplateApplier(PrefsStyleValueStore()).apply(plan)
+                    view?.post {
+                        if (view != null && isAdded) onApplied(template, result)
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun onApplied(template: StyleTemplate, result: ApplyResult) {
+        if (view == null || !isAdded) return
+        if (!result.success) {
+            showIssues(listOf(result.failure ?: getString(R.string.template_error_title)))
+            return
+        }
+
+        repository.markActive(template.id)
+        reload()
+        Toast.makeText(
+            requireContext(),
+            getString(R.string.template_apply_done, result.appliedCount),
+            Toast.LENGTH_LONG,
+        ).show()
+        DialogHelper.showRestartDialog(requireActivity(), "com.android.systemui")
+    }
+
+    private fun showIssues(messages: List<String>) {
+        if (view == null || !isAdded) return
+        if (messages.isEmpty()) return
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.template_error_title)
+            .setMessage(messages.joinToString("\n• "))
+            .setPositiveButton(R.string.template_ok, null)
+            .show()
+    }
+
+    private fun displayName(template: StyleTemplate): String {
+        val context = view?.context ?: return template.name
+        val nameRes = template.nameKey?.let {
+            context.resources.getIdentifier(it, "string", context.packageName)
+        } ?: 0
+        return if (nameRes != 0) context.getString(nameRes) else template.name
+    }
+
+    private fun describe(issue: TemplateIssue): String =
+        issue.key?.let { "$it: ${issue.message}" } ?: issue.message
+
+    private fun toast(resId: Int) {
+        val context = view?.context ?: return
+        Toast.makeText(context, resId, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun capabilities(): StyleCapabilities = StyleCapabilities()
+
+    private fun deviceProfile(): DeviceProfile =
+        DeviceProfile(getHyperOSVersion(), getAndroidVersion())
 
     override fun onDestroyView() {
         executor?.shutdownNow()

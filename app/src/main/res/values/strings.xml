@@ -215,4 +215,13 @@
     <string name="template_load_errors">%1$d template files could not be read</string>
     <string name="template_author_by">by %1$s</string>
     <string name="template_more">More actions</string>
+    <string name="template_error_title">Cannot apply template</string>
+    <string name="template_apply_confirm_title">Apply %1$s?</string>
+    <string name="template_apply_confirm_message">%1$d settings will change.</string>
+    <string name="template_apply_warnings">Warnings:\n%1$s</string>
+    <string name="template_no_changes">This template is already applied.</string>
+    <string name="template_apply_done">%1$d settings applied. Restart SystemUI to see the result.</string>
+    <string name="template_apply_failed">Apply failed: %1$s</string>
+    <string name="template_apply_blocked">This template needs a newer HyperOS.</string>
+    <string name="template_ok">OK</string>
 </resources>
