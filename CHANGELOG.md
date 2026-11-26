@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Style template engine and template gallery (apply, save, import, export,
+  delete)
 - Battery percentage text indicator in the status bar (`BatteryPercentageIndicator`):
   left/right placement, percent-sign toggle, charging indicator, low-battery
   warning color, adjustable font size

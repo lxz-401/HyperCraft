@@ -234,9 +234,9 @@ library/libhook/src/main/java/com/sevtinge/hypercraft/libhook/rules/systemui/
 10. Screenshot UI
 
 ### Phase 4 (Ongoing)
-- Style presets (save/load/share)
-- Live preview system
-- Per-app style overrides
+- [x] Style presets (save/load/share) — done for M1 (template gallery)
+- [ ] Live preview system
+- [ ] Per-app style overrides
 
 ## Technical Considerations
 
