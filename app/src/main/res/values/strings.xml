@@ -224,4 +224,18 @@
     <string name="template_apply_failed">Apply failed: %1$s</string>
     <string name="template_apply_blocked">This template needs a newer HyperOS.</string>
     <string name="template_ok">OK</string>
+    <string name="template_save_current">Save current as template</string>
+    <string name="template_import">Import template</string>
+    <string name="template_export">Export</string>
+    <string name="template_delete">Delete</string>
+    <string name="template_delete_confirm_title">Delete template</string>
+    <string name="template_delete_confirm_message">Delete “%1$s”? This cannot be undone.</string>
+    <string name="template_deleted">Template deleted</string>
+    <string name="template_saved">Template saved. Choose where to export it.</string>
+    <string name="template_imported">Template imported</string>
+    <string name="template_import_warnings">Imported with warnings</string>
+    <string name="template_name_hint">Template name</string>
+    <string name="template_default_name">My style</string>
+    <string name="template_name_required">Enter a template name</string>
+    <string name="template_export_failed">Could not write the export file</string>
 </resources>

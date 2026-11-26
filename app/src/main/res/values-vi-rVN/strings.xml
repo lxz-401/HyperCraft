@@ -186,4 +186,18 @@
     <string name="template_apply_failed" translatable="false">Apply failed: %1$s</string>
     <string name="template_apply_blocked" translatable="false">This template needs a newer HyperOS.</string>
     <string name="template_ok" translatable="false">OK</string>
+    <string name="template_save_current" translatable="false">Save current as template</string>
+    <string name="template_import" translatable="false">Import template</string>
+    <string name="template_export" translatable="false">Export</string>
+    <string name="template_delete" translatable="false">Delete</string>
+    <string name="template_delete_confirm_title" translatable="false">Delete template</string>
+    <string name="template_delete_confirm_message" translatable="false">Delete “%1$s”? This cannot be undone.</string>
+    <string name="template_deleted" translatable="false">Template deleted</string>
+    <string name="template_saved" translatable="false">Template saved. Choose where to export it.</string>
+    <string name="template_imported" translatable="false">Template imported</string>
+    <string name="template_import_warnings" translatable="false">Imported with warnings</string>
+    <string name="template_name_hint" translatable="false">Template name</string>
+    <string name="template_default_name" translatable="false">My style</string>
+    <string name="template_name_required" translatable="false">Enter a template name</string>
+    <string name="template_export_failed" translatable="false">Could not write the export file</string>
 </resources>

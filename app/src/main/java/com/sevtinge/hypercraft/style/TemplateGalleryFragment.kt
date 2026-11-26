@@ -18,11 +18,17 @@
  */
 package com.sevtinge.hypercraft.style
 
+import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -41,6 +47,7 @@ import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCapabilities
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCategory
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleTemplate
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateApplier
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateIds
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateIssue
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidation
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidator
@@ -71,6 +78,7 @@ class TemplateGalleryFragment : Fragment() {
     private var adapter: TemplateCardAdapter? = null
     private var templateEmpty: TextView? = null
     private var errorsReported = false
+    private var pendingExport: StyleTemplate? = null
     private val chips = mutableListOf<Pair<TextView, StyleCategory?>>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,7 +102,7 @@ class TemplateGalleryFragment : Fragment() {
         val list = view.findViewById<RecyclerView>(R.id.template_list)
         val cardAdapter = TemplateCardAdapter(
             onApply = ::requestApply,
-            onMore = { _, _ -> },
+            onMore = ::showCardActions,
         )
         adapter = cardAdapter
         list.layoutManager = LinearLayoutManager(requireContext())
@@ -104,6 +112,23 @@ class TemplateGalleryFragment : Fragment() {
 
         executor = Executors.newSingleThreadExecutor()
         reload()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        getMenuInflater().inflate(R.menu.menu_template_gallery, menu)
+        return super.onCreateOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.template_save_current -> {
+            showSaveDialog()
+            true
+        }
+        R.id.template_import -> {
+            launchImportDocument()
+            true
+        }
+        else -> super.onOptionsItemSelected(item)
     }
 
     private fun buildFilterChips(container: LinearLayout) {
@@ -279,6 +304,197 @@ class TemplateGalleryFragment : Fragment() {
             .show()
     }
 
+    /** Snapshot dialog: names the current style, then saves and exports it. */
+    private fun showSaveDialog() {
+        val context = view?.context ?: return
+        if (!isAdded) return
+
+        val padding = (20 * context.resources.displayMetrics.density).roundToInt()
+        val input = EditText(context).apply {
+            setSingleLine(true)
+            hint = getString(R.string.template_name_hint)
+            setText(R.string.template_default_name)
+            setSelection(text.length)
+        }
+        val container = FrameLayout(context).apply {
+            setPadding(padding, padding / 2, padding, 0)
+            addView(
+                input,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                ),
+            )
+        }
+
+        AlertDialog.Builder(context)
+            .setView(container)
+            .setPositiveButton(R.string.template_save_current) { _, _ ->
+                val name = input.text.toString().trim()
+                if (name.isEmpty()) {
+                    toast(R.string.template_name_required)
+                    return@setPositiveButton
+                }
+                saveCurrent(name)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun saveCurrent(name: String) {
+        val exec = executor ?: return
+        exec.execute {
+            val saved = repository.saveUser(repository.snapshotCurrent(name))
+            repository.clearActive()
+            view?.post {
+                if (view == null || !isAdded) return@post
+                pendingExport = saved
+                reload()
+                toast(R.string.template_saved)
+                launchExportDocument(saved)
+            }
+        }
+    }
+
+    private fun launchExportDocument(template: StyleTemplate) {
+        val context = view?.context ?: return
+        if (!isAdded) return
+
+        pendingExport = template
+        val fileName = "hypercraft_${template.name.replace(ILLEGAL_FILE_CHARS, "_")}.json"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = MIME_JSON
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        if (intent.resolveActivity(context.packageManager) == null) {
+            pendingExport = null
+            toast(R.string.template_export_failed)
+            return
+        }
+        startActivityForResult(intent, REQ_EXPORT_CURRENT)
+    }
+
+    private fun launchImportDocument() {
+        val context = view?.context ?: return
+        if (!isAdded) return
+
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = MIME_JSON
+        }
+        if (intent.resolveActivity(context.packageManager) == null) {
+            intent.type = "*/*"
+        }
+        startActivityForResult(intent, REQ_IMPORT)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        when (requestCode) {
+            REQ_EXPORT_CURRENT -> onExportResult(resultCode, data)
+            REQ_IMPORT -> onImportResult(resultCode, data)
+        }
+    }
+
+    private fun onExportResult(resultCode: Int, data: Intent?) {
+        val template = pendingExport
+        pendingExport = null
+        if (resultCode != Activity.RESULT_OK || template == null) return
+        val uri = data?.data ?: return
+        val resolver = view?.context?.contentResolver ?: return
+        val exec = executor ?: return
+
+        exec.execute {
+            runCatching {
+                val stream = resolver.openOutputStream(uri) ?: error("no output stream")
+                stream.bufferedWriter().use { it.write(repository.exportJson(template)) }
+            }.onFailure {
+                view?.post {
+                    if (view != null && isAdded) toast(R.string.template_export_failed)
+                }
+            }
+        }
+    }
+
+    private fun onImportResult(resultCode: Int, data: Intent?) {
+        if (resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
+        val resolver = view?.context?.contentResolver ?: return
+        val exec = executor ?: return
+
+        exec.execute {
+            val json = runCatching {
+                resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            }.getOrNull().orEmpty()
+            val result = repository.importJson(json)
+            view?.post {
+                if (view == null || !isAdded) return@post
+                when {
+                    !result.success -> showIssues(result.errors)
+                    result.warnings.isEmpty() -> {
+                        toast(R.string.template_imported)
+                        reload()
+                    }
+                    else -> showImportWarnings(result.warnings)
+                }
+            }
+        }
+    }
+
+    private fun showImportWarnings(warnings: List<String>) {
+        if (view == null || !isAdded) return
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.template_import_warnings)
+            .setMessage(warnings.joinToString("\n• "))
+            .setPositiveButton(R.string.template_ok, null)
+            .setOnDismissListener {
+                if (view != null && isAdded) reload()
+            }
+            .show()
+    }
+
+    private fun showCardActions(@Suppress("UNUSED_PARAMETER") anchor: View, template: StyleTemplate) {
+        if (view == null || !isAdded) return
+        val actions = if (TemplateIds.isBuiltIn(template.id)) {
+            arrayOf(getString(R.string.template_export))
+        } else {
+            arrayOf(getString(R.string.template_export), getString(R.string.template_delete))
+        }
+        AlertDialog.Builder(requireContext())
+            .setItems(actions) { _, which ->
+                when (which) {
+                    0 -> {
+                        pendingExport = template
+                        launchExportDocument(template)
+                    }
+                    1 -> confirmDelete(template)
+                }
+            }
+            .show()
+    }
+
+    private fun confirmDelete(template: StyleTemplate) {
+        if (view == null || !isAdded) return
+        AlertDialog.Builder(requireContext())
+            .setTitle(R.string.template_delete_confirm_title)
+            .setMessage(getString(R.string.template_delete_confirm_message, displayName(template)))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.template_delete) { _, _ ->
+                val exec = executor ?: return@setPositiveButton
+                exec.execute {
+                    repository.deleteUser(template.id)
+                    if (repository.activeId() == template.id) repository.clearActive()
+                    view?.post {
+                        if (view == null || !isAdded) return@post
+                        toast(R.string.template_deleted)
+                        reload()
+                    }
+                }
+            }
+            .show()
+    }
+
     private fun displayName(template: StyleTemplate): String {
         val context = view?.context ?: return template.name
         val nameRes = template.nameKey?.let {
@@ -305,6 +521,7 @@ class TemplateGalleryFragment : Fragment() {
         executor = null
         adapter = null
         templateEmpty = null
+        pendingExport = null
         chips.clear()
         super.onDestroyView()
     }
@@ -313,5 +530,9 @@ class TemplateGalleryFragment : Fragment() {
 
     private companion object {
         const val TAG = "TemplateGallery"
+        const val MIME_JSON = "application/json"
+        const val REQ_IMPORT = 3001
+        const val REQ_EXPORT_CURRENT = 3002
+        val ILLEGAL_FILE_CHARS = Regex("[^A-Za-z0-9_-]")
     }
 }
