@@ -68,4 +68,6 @@
     <string name="app_error_desc">HyperCraft tiba-tiba tertutup. Untuk membantu kami memperbaiki masalah ini, berikan informasi berikut:\n\nTekan dan tahan pesan apa pun untuk menyalin semuanya.</string>
     <string name="safe_mode_cancel">Nonaktifkan mode aman</string>
     <string name="safe_mode_ok">Batal</string>
+    <string name="style_preset_pixel" translatable="false">Pixel</string>
+    <string name="style_preset_ios" translatable="false">iOS</string>
 </resources>

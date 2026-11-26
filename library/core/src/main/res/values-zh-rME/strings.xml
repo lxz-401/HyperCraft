@@ -44,4 +44,6 @@
     <string name="happy_birthday_hypercraft">今日无事可做？\n 你可以选择为 HyperCraft 点一支蜡烛并祝 HyperCraft 生日快乐！</string>
     <!--System UI-->
     <string name="system_ui">进程\"System UI\"</string>
+    <string name="style_preset_pixel" translatable="false">Pixel</string>
+    <string name="style_preset_ios" translatable="false">iOS</string>
 </resources>

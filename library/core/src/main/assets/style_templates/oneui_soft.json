@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "builtin.oneui_soft",
+  "name": "One UI Soft",
+  "nameKey": "style_preset_oneui",
+  "author": "HyperCraft",
+  "templateVersion": "1.0.0",
+  "tags": [
+    "oneui",
+    "soft"
+  ],
+  "palette": {
+    "accent": "#3478F6",
+    "surface": "#1B1B1F"
+  },
+  "values": {
+    "system_ui_statusbar_clock_all_status_enable": true,
+    "system_ui_statusbar_clock_style": 0,
+    "system_ui_statusbar_clock_color_mode": 0,
+    "system_ui_statusbar_clock_editor_s": "HH:mm",
+    "system_ui_statusbar_clock_editor_b": "HH:mm",
+    "system_ui_statusbar_battery_percent_enable": true,
+    "system_ui_statusbar_battery_percent_at_right": true,
+    "system_ui_statusbar_battery_percent_show_sign": true,
+    "system_ui_statusbar_battery_detail_enable": false,
+    "system_ui_volume_oneui_style": true,
+    "system_ui_volume_style_preset": "oneui",
+    "system_control_center_old_enable": false
+  }
+}

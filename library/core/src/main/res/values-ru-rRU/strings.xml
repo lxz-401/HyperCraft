@@ -90,4 +90,6 @@
     <string name="debug_mode_switch">Версия отладки</string>
     <string name="load_apps_failed">Неудалось загрузить список приложений</string>
     <string name="search_apps_hint">Поиск %d приложений</string>
+    <string name="style_preset_pixel" translatable="false">Pixel</string>
+    <string name="style_preset_ios" translatable="false">iOS</string>
 </resources>

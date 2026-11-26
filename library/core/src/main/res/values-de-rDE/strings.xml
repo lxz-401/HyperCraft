@@ -84,4 +84,6 @@
     <string name="ignore">Ignorieren</string>
     <string name="disable_suggest">Vorschlag deaktivieren</string>
     <string name="enable_suggest">Vorschlag aktivieren</string>
+    <string name="style_preset_pixel" translatable="false">Pixel</string>
+    <string name="style_preset_ios" translatable="false">iOS</string>
 </resources>

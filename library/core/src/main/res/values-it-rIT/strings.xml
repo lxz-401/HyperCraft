@@ -54,4 +54,6 @@
     <string name="ignore">Ignora</string>
     <string name="disable_suggest">Disabilita suggerimento</string>
     <string name="enable_suggest">Abilita suggerimento</string>
+    <string name="style_preset_pixel" translatable="false">Pixel</string>
+    <string name="style_preset_ios" translatable="false">iOS</string>
 </resources>

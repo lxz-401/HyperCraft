@@ -40,4 +40,5 @@ dependencies {
     api(projects.library.common)
     api(projects.library.provision)
     api(libs.appiconloader)
+    testImplementation("junit:junit:4.13.2")
 }

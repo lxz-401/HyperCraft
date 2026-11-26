@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "builtin.ios",
+  "name": "iOS",
+  "nameKey": "style_preset_ios",
+  "author": "HyperCraft",
+  "templateVersion": "1.0.0",
+  "tags": [
+    "ios",
+    "soft"
+  ],
+  "palette": {
+    "accent": "#0A84FF",
+    "surface": "#F2F2F7"
+  },
+  "values": {
+    "system_ui_statusbar_clock_all_status_enable": true,
+    "system_ui_statusbar_clock_style": 0,
+    "system_ui_statusbar_clock_color_mode": 0,
+    "system_ui_statusbar_clock_editor_s": "HH:mm",
+    "system_ui_statusbar_clock_editor_b": "HH:mm",
+    "system_ui_statusbar_battery_percent_enable": true,
+    "system_ui_statusbar_battery_percent_at_right": true,
+    "system_ui_statusbar_battery_percent_show_sign": true,
+    "system_ui_statusbar_battery_detail_enable": false,
+    "system_ui_volume_oneui_style": true,
+    "system_ui_volume_style_preset": "ios",
+    "system_control_center_old_enable": false
+  }
+}

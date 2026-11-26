@@ -99,4 +99,6 @@
     <string name="aicr_modify_browser_copy">修改複製直達使用的瀏覽器</string>
     <string name="aicr_preferred_browser">選訂打開的瀏覽器</string>
     <string name="aicr_default_browser">默認瀏覽器</string>
+    <string name="style_preset_pixel" translatable="false">Pixel</string>
+    <string name="style_preset_ios" translatable="false">iOS</string>
 </resources>
