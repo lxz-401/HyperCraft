@@ -161,6 +161,8 @@
         <!--<item name="actionModeBackground">@color/miuix_appcompat_transparent</item>-->
         <item name="bgBlurOptions">actionBar|splitActionBar</item>
         <item name="windowActionBarOverlay">true</item>
+        <item name="itemViewTitleTextColor">@color/item_view_title_color_dark</item>
+        <item name="itemViewSummaryTextColor">@color/item_view_summary_color_dark</item>
     </style>
 
     <style name="ContentTheme" parent="@style/Theme.AppCompat.DayNight">
