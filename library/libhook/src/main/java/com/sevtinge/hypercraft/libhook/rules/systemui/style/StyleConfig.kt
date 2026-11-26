@@ -44,6 +44,26 @@ data class StyleConfig(
     val volumePreset: String,
     // Control center layout
     val oldControlCenterEnabled: Boolean,
+    // Clock Studio
+    val clockStudioEnabled: Boolean,
+    val clockFont: String,
+    val clockWeight: Int,
+    val clockLetterSpacing: Float,
+    val clockShowAmPm: Boolean,
+    val clockPosition: String,
+    // QS Tile Studio
+    val qsTileStyleEnabled: Boolean,
+    val qsTileShape: String,
+    val qsTileSize: Int,
+    val qsTileLabel: Boolean,
+    val qsTileActiveColor: Int,
+    // Notification Card Studio
+    val notificationCardStyleEnabled: Boolean,
+    val notificationCardRadius: Int,
+    val notificationCardBgColor: Int,
+    val notificationCardBgAlpha: Int,
+    val notificationCardDivider: Boolean,
+    val notificationCardBlur: Boolean,
 ) {
     companion object {
         private const val KEY_CLOCK_ENABLE = "system_ui_statusbar_clock_all_status_enable"
@@ -57,6 +77,18 @@ data class StyleConfig(
         private const val KEY_VOLUME_ONEUI = "system_ui_volume_oneui_style"
         private const val KEY_VOLUME_PRESET = "system_ui_volume_style_preset"
         private const val KEY_OLD_CC = "system_control_center_old_enable"
+
+        private fun booleanDefault(key: String): Boolean =
+            StyleKeyCatalog.require(key).defaultValue as Boolean
+
+        private fun intDefault(key: String): Int =
+            StyleKeyCatalog.require(key).defaultValue as Int
+
+        private fun floatDefault(key: String): Float =
+            StyleKeyCatalog.require(key).defaultValue as Float
+
+        private fun stringDefault(key: String): String =
+            StyleKeyCatalog.require(key).defaultValue as String
 
         /**
          * Reads the current settings into an immutable snapshot.
@@ -74,6 +106,74 @@ data class StyleConfig(
             volumeOneUiEnabled = PrefsBridge.getBoolean(KEY_VOLUME_ONEUI),
             volumePreset = PrefsBridge.getString(KEY_VOLUME_PRESET, "oneui"),
             oldControlCenterEnabled = PrefsBridge.getBoolean(KEY_OLD_CC),
+            clockStudioEnabled = PrefsBridge.getBoolean(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STUDIO_ENABLE,
+                booleanDefault(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STUDIO_ENABLE),
+            ),
+            clockFont = PrefsBridge.getString(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_FONT,
+                stringDefault(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_FONT),
+            ),
+            clockWeight = PrefsBridge.getInt(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_WEIGHT,
+                intDefault(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_WEIGHT),
+            ),
+            clockLetterSpacing = PrefsBridge.getFloat(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_LETTER_SPACING,
+                floatDefault(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_LETTER_SPACING),
+            ),
+            clockShowAmPm = PrefsBridge.getBoolean(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_SHOW_AM_PM,
+                booleanDefault(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_SHOW_AM_PM),
+            ),
+            clockPosition = PrefsBridge.getString(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_POSITION,
+                stringDefault(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_POSITION),
+            ),
+            qsTileStyleEnabled = PrefsBridge.getBoolean(
+                StyleKeys.SYSTEM_UI_QS_TILE_STYLE_ENABLE,
+                booleanDefault(StyleKeys.SYSTEM_UI_QS_TILE_STYLE_ENABLE),
+            ),
+            qsTileShape = PrefsBridge.getString(
+                StyleKeys.SYSTEM_UI_QS_TILE_SHAPE,
+                stringDefault(StyleKeys.SYSTEM_UI_QS_TILE_SHAPE),
+            ),
+            qsTileSize = PrefsBridge.getInt(
+                StyleKeys.SYSTEM_UI_QS_TILE_SIZE,
+                intDefault(StyleKeys.SYSTEM_UI_QS_TILE_SIZE),
+            ),
+            qsTileLabel = PrefsBridge.getBoolean(
+                StyleKeys.SYSTEM_UI_QS_TILE_LABEL,
+                booleanDefault(StyleKeys.SYSTEM_UI_QS_TILE_LABEL),
+            ),
+            qsTileActiveColor = PrefsBridge.getInt(
+                StyleKeys.SYSTEM_UI_QS_TILE_ACTIVE_COLOR,
+                intDefault(StyleKeys.SYSTEM_UI_QS_TILE_ACTIVE_COLOR),
+            ),
+            notificationCardStyleEnabled = PrefsBridge.getBoolean(
+                StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_STYLE_ENABLE,
+                booleanDefault(StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_STYLE_ENABLE),
+            ),
+            notificationCardRadius = PrefsBridge.getInt(
+                StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_RADIUS,
+                intDefault(StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_RADIUS),
+            ),
+            notificationCardBgColor = PrefsBridge.getInt(
+                StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_BG_COLOR,
+                intDefault(StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_BG_COLOR),
+            ),
+            notificationCardBgAlpha = PrefsBridge.getInt(
+                StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_BG_ALPHA,
+                intDefault(StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_BG_ALPHA),
+            ),
+            notificationCardDivider = PrefsBridge.getBoolean(
+                StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_DIVIDER,
+                booleanDefault(StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_DIVIDER),
+            ),
+            notificationCardBlur = PrefsBridge.getBoolean(
+                StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_BLUR,
+                booleanDefault(StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_BLUR),
+            ),
         )
 
         /** True when two snapshots differ in a way that would restart SystemUI. */
