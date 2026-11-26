@@ -201,4 +201,18 @@
 
     <string name="tos_update_title">User Agreement and Privacy Policy</string>
     <string name="tos_update_desc">We updated our User Agreement and/or Privacy Policy these days. Please check them.\nBy continuing to use HyperCraft, you agree to our <annotation key="protocol">User Agreement</annotation> and <annotation key="privacy">Privacy Policy</annotation>.</string>
+
+    <!-- Style template gallery -->
+    <string name="template_filter_all">All</string>
+    <string name="template_filter_status_bar">Status bar</string>
+    <string name="template_filter_quick_settings">Quick settings</string>
+    <string name="template_filter_volume">Volume</string>
+    <string name="template_filter_notifications">Notifications</string>
+    <string name="template_empty">No templates yet. Save your current style or import a template file.</string>
+    <string name="template_active">Active</string>
+    <string name="template_apply">Apply</string>
+    <string name="template_unsupported">Requires a newer HyperOS</string>
+    <string name="template_load_errors">%1$d template files could not be read</string>
+    <string name="template_author_by">by %1$s</string>
+    <string name="template_more">More actions</string>
 </resources>

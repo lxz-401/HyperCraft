@@ -86,4 +86,6 @@
     <string name="enable_suggest">Vorschlag aktivieren</string>
     <string name="style_preset_pixel" translatable="false">Pixel</string>
     <string name="style_preset_ios" translatable="false">iOS</string>
+    <string name="style_template_gallery" translatable="false">Template gallery</string>
+    <string name="style_template_gallery_desc" translatable="false">Apply a complete style in one step</string>
 </resources>

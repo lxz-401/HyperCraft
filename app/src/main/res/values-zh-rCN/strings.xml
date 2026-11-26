@@ -170,4 +170,17 @@
 
     <string name="tos_update_title">《用户协议》与《隐私政策》</string>
     <string name="tos_update_desc">我们于近期更新了《用户协议》和/或《隐私政策》，请及时查看。\n继续使用 HyperCraft 即代表您同意我们的<annotation key="protocol">《用户协议》</annotation> 及<annotation key="privacy">《隐私政策》</annotation>。</string>
-<string name="navigation_home_title" translatable="false">@string/home</string><string name="navigation_styles_title" translatable="false">@string/styles</string><string name="navigation_settings_title" translatable="false">@string/settings</string><string name="navigation_about_title" translatable="false">@string/about</string><string name="demo" translatable="false">Demo</string><string name="log_level_crash" translatable="false">Crash</string><string name="log_level_debug" translatable="false">Debug</string><string name="log_level_info" translatable="false">Info</string><string name="log_level_warn" translatable="false">Warn</string><string name="log_level_error" translatable="false">Error</string></resources>
+<string name="navigation_home_title" translatable="false">@string/home</string><string name="navigation_styles_title" translatable="false">@string/styles</string><string name="navigation_settings_title" translatable="false">@string/settings</string><string name="navigation_about_title" translatable="false">@string/about</string><string name="demo" translatable="false">Demo</string><string name="log_level_crash" translatable="false">Crash</string><string name="log_level_debug" translatable="false">Debug</string><string name="log_level_info" translatable="false">Info</string><string name="log_level_warn" translatable="false">Warn</string><string name="log_level_error" translatable="false">Error</string>
+    <string name="template_filter_all" translatable="false">All</string>
+    <string name="template_filter_status_bar" translatable="false">Status bar</string>
+    <string name="template_filter_quick_settings" translatable="false">Quick settings</string>
+    <string name="template_filter_volume" translatable="false">Volume</string>
+    <string name="template_filter_notifications" translatable="false">Notifications</string>
+    <string name="template_empty" translatable="false">No templates yet. Save your current style or import a template file.</string>
+    <string name="template_active" translatable="false">Active</string>
+    <string name="template_apply" translatable="false">Apply</string>
+    <string name="template_unsupported" translatable="false">Requires a newer HyperOS</string>
+    <string name="template_load_errors" translatable="false">%1$d template files could not be read</string>
+    <string name="template_author_by" translatable="false">by %1$s</string>
+    <string name="template_more" translatable="false">More actions</string>
+</resources>

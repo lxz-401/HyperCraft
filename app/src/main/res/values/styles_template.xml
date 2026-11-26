@@ -1,0 +1,7 @@
+<resources>
+    <style name="TemplateCard" parent="HyperCardView.DayNight.NoShadow">
+        <item name="cardBackgroundColor">@color/my_card_bg_color</item>
+        <item name="cardCornerRadius">24dp</item>
+        <item name="cardElevation">0dp</item>
+    </style>
+</resources>

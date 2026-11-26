@@ -89,4 +89,6 @@
     <string name="debug_mode_running">O app de destino está sendo depurado!\nVersão atual do app: %1$s\nVersão de destino selecionada: %2$s\nHook aplicado com sucesso: %3$s</string>
     <string name="style_preset_pixel" translatable="false">Pixel</string>
     <string name="style_preset_ios" translatable="false">iOS</string>
+    <string name="style_template_gallery" translatable="false">Template gallery</string>
+    <string name="style_template_gallery_desc" translatable="false">Apply a complete style in one step</string>
 </resources>

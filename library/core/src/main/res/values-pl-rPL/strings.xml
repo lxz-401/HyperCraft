@@ -76,4 +76,6 @@
     <string name="app_error_desc">Aplikacja HyperCraft została nieoczekiwanie zamknięta. Aby pomóc nam to naprawić, podaj poniższe informacje:\n\nNaciśnij i przytrzymaj dowolną wiadomość, aby skopiować całą jej treść.</string>
     <string name="style_preset_pixel" translatable="false">Pixel</string>
     <string name="style_preset_ios" translatable="false">iOS</string>
+    <string name="style_template_gallery" translatable="false">Template gallery</string>
+    <string name="style_template_gallery_desc" translatable="false">Apply a complete style in one step</string>
 </resources>

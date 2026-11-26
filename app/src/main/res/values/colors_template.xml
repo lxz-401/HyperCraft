@@ -1,0 +1,4 @@
+<resources>
+    <color name="template_chip_bg">#99FFFFFF</color>
+    <color name="template_chip_bg_selected">#3478F6</color>
+</resources>
