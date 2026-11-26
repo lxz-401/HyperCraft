@@ -106,6 +106,10 @@ Rules:
 - `schema` is required and must be `1`. Unknown major schemas are rejected with
   a clear error; the reader still accepts the legacy `{ "version": 1,
   "source": "HyperCraft", "values": { ... } }` export format.
+- Format detection: a file with `schema` is a v1 template and `schema` must be
+  `1`. A file without `schema` is treated as a legacy export only when it also
+  has `version: 1` and a `values` object; any other file is rejected with
+  "missing schema".
 - `id` is unique. Built-in ids start with `builtin.`; user ids start with
   `user.`. An imported template is re-identified as `user.<timestamp>` to avoid
   collisions.
