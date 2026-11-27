@@ -19,6 +19,7 @@
 package com.sevtinge.hypercraft.prefs;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
@@ -52,14 +53,35 @@ public class NumericDropDownPreference extends DropDownPreference {
 
     @Override
     protected void onSetInitialValue(@Nullable Object defaultValue) {
-        String fallback = String.valueOf(defaultValue);
+        String fallback = defaultValue == null ? null : String.valueOf(defaultValue);
         String persisted;
         try {
             persisted = getPersistedString(fallback);
         } catch (ClassCastException ignored) {
-            Object raw = getSharedPreferences().getAll().get(getKey());
-            persisted = raw == null ? fallback : String.valueOf(raw);
+            persisted = readRawValueAsString();
+            if (persisted == null) {
+                persisted = fallback;
+            }
         }
-        setValue(persisted);
+        if (persisted != null) {
+            setValue(persisted);
+        }
+    }
+
+    /**
+     * Reads the raw value when the stock string path cannot handle its type.
+     *
+     * <p>{@link #getSharedPreferences()} returns {@code null} while a
+     * {@code PreferenceDataStore} is installed, so the lookup has to tolerate
+     * that instead of dereferencing it.</p>
+     */
+    @Nullable
+    private String readRawValueAsString() {
+        SharedPreferences prefs = getSharedPreferences();
+        if (prefs == null) {
+            return null;
+        }
+        Object raw = prefs.getAll().get(getKey());
+        return raw == null ? null : String.valueOf(raw);
     }
 }
