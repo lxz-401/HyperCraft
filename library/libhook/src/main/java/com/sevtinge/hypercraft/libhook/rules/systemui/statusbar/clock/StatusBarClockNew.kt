@@ -93,6 +93,19 @@ object StatusBarClockNew : BaseHook() {
     private val styleSnapshotMap: MutableMap<TextView, StyleSnapshot> =
         Collections.synchronizedMap(WeakHashMap())
 
+    private data class StudioTypography(
+        val typeface: Typeface,
+        val letterSpacing: Float
+    )
+
+    /**
+     * Typography that the Clock Studio overwrote, so a module hot reload can
+     * hand each surviving view its original typeface and letter spacing back
+     * before the next generation re-applies the (possibly disabled) studio.
+     */
+    private val studioTypographyOriginals: MutableMap<TextView, StudioTypography> =
+        Collections.synchronizedMap(WeakHashMap())
+
     private val sBold by lazy {
         PrefsBridge.getBoolean("system_ui_statusbar_clock_bold")
     }
@@ -241,6 +254,7 @@ object StatusBarClockNew : BaseHook() {
 
     override fun init() {
         registerHotReloadCleanup { secondsFrameCallback.dispose() }
+        registerHotReloadCleanup { restoreStudioTypography() }
         registerHotReloadCleanup {
             if (formatExecutorHolder.isInitialized()) {
                 formatExecutorHolder.value.shutdownNow()
@@ -447,14 +461,39 @@ object StatusBarClockNew : BaseHook() {
             letterSpacing = studioLetterSpacing
         )
 
-        if (old == newSnapshot) return
+        val studioActive = studioTypeface != null || studioLetterSpacing != null
+        val typographyUnchanged =
+            (studioTypeface == null || text.typeface === studioTypeface) &&
+                (studioLetterSpacing == null || text.letterSpacing == studioLetterSpacing)
+        if (old == newSnapshot && typographyUnchanged) return
+
+        // Remember what the view looked like before the studio touched it, so
+        // it can be handed back when the studio is disabled instead of keeping
+        // the last studio typeface / letter spacing.
+        val originalTypography = synchronized(studioTypographyOriginals) {
+            if (studioActive) {
+                studioTypographyOriginals.getOrPut(text) {
+                    StudioTypography(text.typeface, text.letterSpacing)
+                }
+            } else {
+                studioTypographyOriginals.remove(text)
+            }
+        }
 
         if (studioTypeface != null) {
             text.typeface = studioTypeface
-        } else if (newSnapshot.bold) {
-            text.typeface = Typeface.DEFAULT_BOLD
+        } else {
+            // Restore whichever property the studio no longer controls; the
+            // two can be turned off independently (for example letter spacing
+            // reset while the font stays).
+            if (originalTypography != null) text.typeface = originalTypography.typeface
+            if (newSnapshot.bold) text.typeface = Typeface.DEFAULT_BOLD
         }
-        if (studioLetterSpacing != null) text.letterSpacing = studioLetterSpacing
+        if (studioLetterSpacing != null) {
+            text.letterSpacing = studioLetterSpacing
+        } else if (originalTypography != null) {
+            text.letterSpacing = originalTypography.letterSpacing
+        }
         if (expectedTextSize > 0) text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, expectedTextSize)
         if (expectedAlign != null) text.textAlignment = expectedAlign
         if (expectedLineSpacingMult != null) text.setLineSpacing(0f, expectedLineSpacingMult)
@@ -462,6 +501,36 @@ object StatusBarClockNew : BaseHook() {
         if (expectedWidth != text.width && expectedWidth > 0) text.width = expectedWidth
 
         styleSnapshotMap[text] = newSnapshot
+    }
+
+    private fun restoreStudioTypography() {
+        val originals = synchronized(studioTypographyOriginals) {
+            val snapshot = studioTypographyOriginals.entries.map { it.key to it.value }
+            studioTypographyOriginals.clear()
+            snapshot
+        }
+        if (originals.isEmpty()) return
+        // Views may only be touched on the UI thread; a hot reload runs its
+        // cleanups on the module's hook thread.
+        postToMainThread {
+            for ((view, original) in originals) {
+                view.typeface = original.typeface
+                view.letterSpacing = original.letterSpacing
+            }
+        }
+    }
+
+    private fun postToMainThread(block: () -> Unit) {
+        val mainLooper = Looper.getMainLooper()
+        if (mainLooper == null) {
+            runCatching { block() }
+            return
+        }
+        if (Looper.myLooper() == mainLooper) {
+            block()
+            return
+        }
+        Handler(mainLooper).post { runCatching { block() } }
     }
 
     private fun setMiuiClockFormat(context: Context?, name: String, textV: TextView?) {

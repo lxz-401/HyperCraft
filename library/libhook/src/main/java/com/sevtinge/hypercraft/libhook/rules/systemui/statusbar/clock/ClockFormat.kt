@@ -25,24 +25,28 @@ package com.sevtinge.hypercraft.libhook.rules.systemui.statusbar.clock
  * MIUI format patterns may contain several lines (the two-line clock styles);
  * a line is only touched when it actually renders a time token (`H`, `h`, `K`
  * or `k`), so a date line such as `M/d E` keeps its previous meaning.
+ *
+ * Characters inside a `'...'` literal are never interpreted, so quoted text
+ * such as `'Hours'` keeps its meaning. `''` is the SimpleDateFormat escape for
+ * a literal apostrophe, which the scanners consume as a pair.
  */
 object ClockFormat {
 
-    /** A time token that is not part of a longer alphabetic run. */
-    private val TIME_TOKEN = Regex("(^|[^A-Za-z])([HhKk])")
+    private const val QUOTE = '\''
 
-    /** An AM/PM suffix that already is the last character of the line. */
-    private val TRAILING_AM_PM = Regex("\\s+a\\s*$")
+    /** Pattern letters that select the hour field. */
+    private const val HOUR_TOKENS = "HhKk"
 
     /**
-     * Returns [pattern] with the 12-hour conversion and a trailing `a` applied
-     * when [showAmPm] is true, or with the marker removed when it is false.
+     * Returns [pattern] with the 12-hour conversion and an `a` marker applied
+     * when [showAmPm] is true (an existing marker is kept rather than
+     * duplicated), or with the marker removed when it is false.
      */
     fun withAmPm(pattern: String, showAmPm: Boolean): String {
         if (pattern.isEmpty()) return pattern
         return pattern.split("\n").joinToString("\n") { line ->
             when {
-                line.isEmpty() || !TIME_TOKEN.containsMatchIn(line) -> line
+                line.isEmpty() || !hasTimeToken(line) -> line
                 showAmPm -> addAmPm(line)
                 else -> removeAmPm(line)
             }
@@ -50,17 +54,103 @@ object ClockFormat {
     }
 
     private fun addAmPm(line: String): String {
-        if (TRAILING_AM_PM.containsMatchIn(line)) return line
-        val converted = line.replace("HH", "hh").replace('H', 'h')
+        val converted = convertHours(line)
+        // A marker may be leading (`a hh:mm`) as well as trailing; converting the
+        // hour field first keeps `HH:mm a` a 12-hour clock instead of `14:30 PM`.
+        if (hasMarker(converted)) return converted
         return converted.trimEnd() + " a"
     }
 
     private fun removeAmPm(line: String): String {
-        val trimmed = line.trimEnd()
-        if (!TRAILING_AM_PM.containsMatchIn(trimmed)) return line
-        return trimmed
-            .replace(TRAILING_AM_PM, "")
-            .replace("hh", "HH")
-            .replace('h', 'H')
+        if (!hasMarker(line)) return line
+        val out = StringBuilder(line.length)
+        var quoted = false
+        var index = 0
+        while (index < line.length) {
+            val ch = line[index]
+            if (ch == QUOTE) {
+                // `''` is the SimpleDateFormat escape for a literal apostrophe.
+                if (index + 1 < line.length && line[index + 1] == QUOTE) {
+                    out.append(QUOTE).append(QUOTE)
+                    index += 2
+                    continue
+                }
+                quoted = !quoted
+                out.append(ch)
+                index++
+                continue
+            }
+            if (!quoted) {
+                if (ch == 'a') {
+                    // Drop the separator that belongs to the marker, so
+                    // `hh:mm a` becomes `hh:mm` and `a hh:mm` becomes `HH:mm`.
+                    if (out.isNotEmpty() && out.last() == ' ') {
+                        out.setLength(out.length - 1)
+                    } else if (index + 1 < line.length && line[index + 1] == ' ') {
+                        index++
+                    }
+                    index++
+                    continue
+                }
+                if (ch == 'h') {
+                    out.append('H')
+                    index++
+                    continue
+                }
+            }
+            out.append(ch)
+            index++
+        }
+        return out.toString()
+    }
+
+    /** Converts an unquoted 24-hour `H`/`k` field to the 12-hour `h` field. */
+    private fun convertHours(line: String): String {
+        val out = StringBuilder(line.length)
+        var quoted = false
+        var index = 0
+        while (index < line.length) {
+            val ch = line[index]
+            if (ch == QUOTE) {
+                if (index + 1 < line.length && line[index + 1] == QUOTE) {
+                    out.append(QUOTE).append(QUOTE)
+                    index += 2
+                    continue
+                }
+                quoted = !quoted
+                out.append(ch)
+                index++
+                continue
+            }
+            out.append(if (!quoted && (ch == 'H' || ch == 'k')) 'h' else ch)
+            index++
+        }
+        return out.toString()
+    }
+
+    private fun hasMarker(line: String): Boolean =
+        anyUnquoted(line) { it == 'a' }
+
+    private fun hasTimeToken(line: String): Boolean =
+        anyUnquoted(line) { it in HOUR_TOKENS }
+
+    private inline fun anyUnquoted(line: String, predicate: (Char) -> Boolean): Boolean {
+        var quoted = false
+        var index = 0
+        while (index < line.length) {
+            val ch = line[index]
+            if (ch == QUOTE) {
+                if (index + 1 < line.length && line[index + 1] == QUOTE) {
+                    index += 2
+                    continue
+                }
+                quoted = !quoted
+                index++
+                continue
+            }
+            if (!quoted && predicate(ch)) return true
+            index++
+        }
+        return false
     }
 }
