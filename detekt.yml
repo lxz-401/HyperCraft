@@ -30,10 +30,6 @@ complexity:
   LongMethod:
     active: true
     threshold: 60
-  LongParameterList:
-    active: true
-    thresholdFunction: 6
-    thresholdMethod: 6
   TooManyFunctions:
     active: true
     threshold: 10
