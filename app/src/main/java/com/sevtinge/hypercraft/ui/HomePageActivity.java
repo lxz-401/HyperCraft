@@ -24,7 +24,6 @@ import androidx.preference.PreferenceFragmentCompat;
 import com.sevtinge.hypercraft.R;
 import com.sevtinge.hypercraft.style.StylesPageFragment;
 import com.sevtinge.hypercraft.about.AboutPageFragment;
-import com.sevtinge.hypercraft.about.AboutSettingsFragment;
 import com.sevtinge.hypercraft.common.log.AndroidLog;
 import com.sevtinge.hypercraft.common.utils.AppSettingsStore;
 import com.sevtinge.hypercraft.common.utils.PrefsBridge;
@@ -42,7 +41,6 @@ import com.sevtinge.hypercraft.home.widget.SwitchManager;
 import com.sevtinge.hypercraft.home.widget.SwitchMediator;
 import com.sevtinge.hypercraft.provision.utils.NoticeProvider;
 import com.sevtinge.hypercraft.provision.utils.ProvisionManager;
-import com.sevtinge.hypercraft.settings.SettingsFragment;
 import com.sevtinge.hypercraft.settings.SettingsPageFragment;
 import com.sevtinge.hypercraft.utils.NoticeProcessor;
 import com.sevtinge.hypercraft.utils.PersistConfig;
@@ -187,12 +185,11 @@ public class HomePageActivity extends AppCompatActivity
 
     @Override
     public boolean onPreferenceStartFragment(@NonNull PreferenceFragmentCompat caller, @NonNull Preference pref) {
-        if (caller instanceof SettingsFragment || caller instanceof AboutSettingsFragment
-            || caller instanceof com.sevtinge.hypercraft.hooker.systemui.VolumeStyleSettings) {
-            onStartSubSettingsForArguments(this, pref, false);
-            return true;
-        }
-        return false;
+        // Sub-screens open in their own SubSettings activity so they get the
+        // action bar up arrow and their own overflow menu. Replacing them
+        // inline inside a tab leaves no way back except leaving the app.
+        onStartSubSettingsForArguments(this, pref, false);
+        return true;
     }
 
     @Override
