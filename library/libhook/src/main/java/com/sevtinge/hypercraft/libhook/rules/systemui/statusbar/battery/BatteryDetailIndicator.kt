@@ -182,6 +182,8 @@ object BatteryDetailIndicator : BaseHook() {
             return
         }
 
+        NetworkSpeedViewTintGuard.install(nsvCls, lpparam.packageName)
+
         setupNetworkSpeedViewHooks(nsvCls)
 
         if (isBatteryAtRight) {

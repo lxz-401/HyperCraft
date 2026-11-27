@@ -73,9 +73,11 @@ object BatteryPercentageIndicator : BaseHook() {
 
     private const val TAG_SLOT_TEXT_ICON = "battery_percent_text_icon"
     private const val TAG_NUMBER = "battery_percent_number"
+    private const val TAG_UNIT = "battery_percent_unit"
 
     private const val FIELD_CONTAINER = "mContainer"
     private const val FIELD_NETWORK_SPEED_NUMBER_TEXT = "mNetworkSpeedNumberText"
+    private const val FIELD_NETWORK_SPEED_UNIT_TEXT = "mNetworkSpeedUnitText"
     private const val FIELD_VISIBLE_BY_CONTROLLER = "mVisibleByController"
     private const val FIELD_TYPE = "type"
     private const val FIELD_M_TYPE = "mType"
@@ -130,6 +132,8 @@ object BatteryPercentageIndicator : BaseHook() {
             XposedLog.e(HOOK_TAG, lpparam.packageName, "NetworkSpeedView class not found")
             return
         }
+
+        NetworkSpeedViewTintGuard.install(nsvCls, lpparam.packageName)
 
         if (atRight) {
             RightSideHookHelper.setup(nsvCls)
@@ -589,8 +593,21 @@ object BatteryPercentageIndicator : BaseHook() {
             }
             iconView.addView(number)
 
+            // NetworkSpeedView.updateLightDarkTint() calls setTextColor() on
+            // mNetworkSpeedUnitText without a null check. A programmatically
+            // built view never runs onFinishInflate(), so this field stays null
+            // and SystemUI crashes while registering the keyguard icon group.
+            val unit = TextView(mContext).apply {
+                tag = TAG_UNIT
+                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, 0)
+                visibility = View.GONE
+                isSingleLine = true
+            }
+            iconView.addView(unit)
+
             runCatching { iconView.setObjectField(FIELD_CONTAINER, number) }
             runCatching { iconView.setObjectField(FIELD_NETWORK_SPEED_NUMBER_TEXT, number) }
+            runCatching { iconView.setObjectField(FIELD_NETWORK_SPEED_UNIT_TEXT, unit) }
             runCatching { iconView.setObjectField(FIELD_VISIBLE_BY_CONTROLLER, true) }
             runCatching {
                 iconView.javaClass.declaredMethods.filter { it.name.startsWith("updateResources") }.forEach {
