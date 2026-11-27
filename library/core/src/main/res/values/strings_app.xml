@@ -817,6 +817,34 @@
     <string name="array_clock_color_black">Black</string>
     <string name="array_clock_color_custom">Custom</string>
 
+    <!-- Clock Studio -->
+    <string name="system_ui_clock_studio_title">Clock Studio</string>
+    <string name="system_ui_clock_studio_summary">Font, weight, letter spacing and AM/PM for the clock</string>
+    <string name="system_ui_clock_studio_enable">Enable Clock Studio</string>
+    <string name="system_ui_clock_studio_enable_summary">Overrides the clock typography set above</string>
+    <string name="system_ui_clock_studio_font">Font family</string>
+    <string name="system_ui_clock_studio_weight">Font weight</string>
+    <string name="system_ui_clock_studio_letter_spacing">Letter spacing</string>
+    <string name="system_ui_clock_studio_show_am_pm">Show AM/PM</string>
+    <string name="system_ui_clock_studio_show_am_pm_summary">Uses a 12-hour clock and appends the AM/PM marker</string>
+    <string name="system_ui_clock_studio_restart_note">Takes effect after the SystemUI restart</string>
+    <string name="clock_studio_font_system">System default</string>
+    <string name="clock_studio_font_light">Light</string>
+    <string name="clock_studio_font_medium">Medium</string>
+    <string name="clock_studio_font_serif">Serif</string>
+    <string name="clock_studio_font_monospace">Monospace</string>
+    <string name="clock_studio_weight_light">Light · 300</string>
+    <string name="clock_studio_weight_regular">Regular · 400</string>
+    <string name="clock_studio_weight_medium">Medium · 500</string>
+    <string name="clock_studio_weight_semibold">Semi-bold · 600</string>
+    <string name="clock_studio_weight_bold">Bold · 700</string>
+    <string name="clock_studio_spacing_tight">Tight · -0.05</string>
+    <string name="clock_studio_spacing_slight_tight">Slightly tight · -0.02</string>
+    <string name="clock_studio_spacing_normal">Normal · 0</string>
+    <string name="clock_studio_spacing_slight_wide">Slightly wide · 0.02</string>
+    <string name="clock_studio_spacing_wide">Wide · 0.05</string>
+    <string name="clock_studio_spacing_extra_wide">Extra wide · 0.1</string>
+
     <!-- Style presets -->
     <string name="style_preset_title">Style presets</string>
     <string name="style_preset_desc">Apply a bundle of style settings in one step</string>

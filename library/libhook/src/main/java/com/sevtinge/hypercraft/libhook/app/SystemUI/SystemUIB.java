@@ -189,7 +189,11 @@ public class SystemUIB extends BaseLoad {
         }
 
         // 时钟指示器
-        initHook(StatusBarClockNew.INSTANCE, PrefsBridge.getBoolean("system_ui_statusbar_clock_all_status_enable"));
+        initHook(
+            StatusBarClockNew.INSTANCE,
+            PrefsBridge.getBoolean("system_ui_statusbar_clock_all_status_enable")
+                || PrefsBridge.getBoolean("system_ui_statusbar_clock_studio_enable")
+        );
 
         // 焦点歌词
         /*if (PrefsBridge.getBoolean("system_ui_statusbar_music_switch")) {

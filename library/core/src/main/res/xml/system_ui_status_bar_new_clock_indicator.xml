@@ -128,4 +128,11 @@
             android:title="@string/system_ui_statusbar_clock_custom_color" />
 
     </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/system_ui_clock_studio_title">
+        <Preference
+            android:fragment="com.sevtinge.hypercraft.hooker.systemui.statusbar.ClockStudioSettings"
+            android:summary="@string/system_ui_clock_studio_summary"
+            android:title="@string/system_ui_clock_studio_title" />
+    </PreferenceCategory>
 </PreferenceScreen>

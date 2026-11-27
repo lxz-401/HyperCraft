@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ This file is part of HyperCraft.
+  ~
+  ~ HyperCraft is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU Affero General Public License as
+  ~ published by the Free Software Foundation, either version 3 of the
+  ~ License.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU Affero General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU Affero General Public License
+  ~ along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  ~
+  ~ Copyright (C) 2023-2026 HyperCraft Contributions
+  -->
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    app:myLocation="@string/system_ui_clock_studio_title"
+    app:quick_restart="com.android.systemui">
+
+    <PreferenceCategory>
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_ui_statusbar_clock_studio_enable"
+            android:summary="@string/system_ui_clock_studio_enable_summary"
+            android:title="@string/system_ui_clock_studio_enable" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:dependency="prefs_key_system_ui_statusbar_clock_studio_enable"
+        android:title="@string/system_ui_clock_studio_summary">
+
+        <fan.preference.DropDownPreference
+            android:defaultValue="system"
+            android:key="prefs_key_system_ui_statusbar_clock_font"
+            android:title="@string/system_ui_clock_studio_font"
+            app:entries="@array/clock_studio_font_entries"
+            app:entryValues="@array/clock_studio_font_values" />
+
+        <com.sevtinge.hypercraft.prefs.NumericDropDownPreference
+            android:defaultValue="500"
+            android:key="prefs_key_system_ui_statusbar_clock_weight"
+            android:title="@string/system_ui_clock_studio_weight"
+            app:entries="@array/clock_studio_weight_entries"
+            app:entryValues="@array/clock_studio_weight_values" />
+
+        <com.sevtinge.hypercraft.prefs.NumericDropDownPreference
+            android:defaultValue="0.0"
+            android:key="prefs_key_system_ui_statusbar_clock_letter_spacing"
+            android:title="@string/system_ui_clock_studio_letter_spacing"
+            app:entries="@array/clock_studio_spacing_entries"
+            app:entryValues="@array/clock_studio_spacing_values" />
+
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="prefs_key_system_ui_statusbar_clock_show_am_pm"
+            android:summary="@string/system_ui_clock_studio_show_am_pm_summary"
+            android:title="@string/system_ui_clock_studio_show_am_pm" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

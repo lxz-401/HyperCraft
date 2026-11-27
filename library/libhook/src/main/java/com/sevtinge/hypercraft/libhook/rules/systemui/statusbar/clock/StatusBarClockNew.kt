@@ -29,6 +29,7 @@ import android.view.View
 import android.widget.TextView
 import com.sevtinge.hypercraft.common.utils.PrefsBridge
 import com.sevtinge.hypercraft.libhook.base.BaseHook
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleKeys
 import com.sevtinge.hypercraft.libhook.utils.api.DeviceHelper.System.isMoreAndroidVersion
 import com.sevtinge.hypercraft.libhook.utils.api.DisplayUtils.dp2px
 import com.sevtinge.hypercraft.libhook.utils.hookapi.LazyClass.mNewClockClass
@@ -84,7 +85,9 @@ object StatusBarClockNew : BaseHook() {
         val paddingLeft: Int,
         val paddingTop: Int,
         val paddingRight: Int,
-        val width: Int
+        val width: Int,
+        val typefaceKey: String? = null,
+        val letterSpacing: Float? = null
     )
 
     private val styleSnapshotMap: MutableMap<TextView, StyleSnapshot> =
@@ -189,6 +192,23 @@ object StatusBarClockNew : BaseHook() {
     }
     private val getClockStyle by lazy {
         PrefsBridge.getStringAsInt("system_ui_statusbar_clock_style", 0)
+    }
+
+    // Clock Studio typography
+    private val clockStudioEnabled by lazy {
+        PrefsBridge.getBoolean(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STUDIO_ENABLE)
+    }
+    private val clockStudioFont by lazy {
+        PrefsBridge.getString(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_FONT, "system")
+    }
+    private val clockStudioWeight by lazy {
+        PrefsBridge.getInt(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_WEIGHT, 500)
+    }
+    private val clockStudioLetterSpacing by lazy {
+        PrefsBridge.getFloat(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_LETTER_SPACING, 0f)
+    }
+    private val clockStudioShowAmPm by lazy {
+        PrefsBridge.getBoolean(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_SHOW_AM_PM)
     }
 
     private val safeFormatS by lazy {
@@ -405,6 +425,14 @@ object StatusBarClockNew : BaseHook() {
             (text.resources.displayMetrics.density * fixedWidth).toInt()
         } else text.width
 
+        val studioTypeface = if (clockStudioEnabled) {
+            ClockTypography.typeface(clockStudioFont, clockStudioWeight)
+        } else null
+        val studioTypefaceKey = if (studioTypeface != null) {
+            "$clockStudioFont:$clockStudioWeight"
+        } else null
+        val studioLetterSpacing = if (clockStudioEnabled) clockStudioLetterSpacing else null
+
         val old = styleSnapshotMap[text]
         val newSnapshot = StyleSnapshot(
             bold = shouldUseBold,
@@ -414,12 +442,19 @@ object StatusBarClockNew : BaseHook() {
             paddingLeft = left,
             paddingTop = top,
             paddingRight = right,
-            width = expectedWidth
+            width = expectedWidth,
+            typefaceKey = studioTypefaceKey,
+            letterSpacing = studioLetterSpacing
         )
 
         if (old == newSnapshot) return
 
-        if (newSnapshot.bold) text.typeface = Typeface.DEFAULT_BOLD
+        if (studioTypeface != null) {
+            text.typeface = studioTypeface
+        } else if (newSnapshot.bold) {
+            text.typeface = Typeface.DEFAULT_BOLD
+        }
+        if (studioLetterSpacing != null) text.letterSpacing = studioLetterSpacing
         if (expectedTextSize > 0) text.setTextSize(TypedValue.COMPLEX_UNIT_DIP, expectedTextSize)
         if (expectedAlign != null) text.textAlignment = expectedAlign
         if (expectedLineSpacingMult != null) text.setLineSpacing(0f, expectedLineSpacingMult)
@@ -461,12 +496,21 @@ object StatusBarClockNew : BaseHook() {
         }.getOrNull() ?: return
 
         val localFormatSb = StringBuilder(64)
-        when (name) {
-            "clock" -> localFormatSb.append(sClockName)
-            "big_time" -> if (isSync) localFormatSb.append(safeFormatB) else localFormatSb.append(safeFormatS)
-            "pad_clock" -> localFormatSb.append(safeFormatP)
-            else -> localFormatSb.append(safeFormatN)
+        val rawFormat = when (name) {
+            "clock" -> sClockName
+            "big_time" -> if (isSync) safeFormatB else safeFormatS
+            "pad_clock" -> safeFormatP
+            else -> safeFormatN
         }
+        // The AM/PM transform belongs to the studio: leave hand-written formats alone
+        // unless the studio is actually enabled.
+        localFormatSb.append(
+            if (clockStudioEnabled) {
+                ClockFormat.withAmPm(rawFormat, clockStudioShowAmPm)
+            } else {
+                rawFormat
+            }
+        )
 
         val calendarObj = cachedData.calendarRef.get() ?: run {
             clockDataCache.remove(textV)

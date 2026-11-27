@@ -142,6 +142,17 @@ public class PrefsBridge {
         }
     }
 
+    private static float parseStringFloat(@Nullable String value, float def) {
+        if (TextUtils.isEmpty(value)) {
+            return def;
+        }
+        try {
+            return Float.parseFloat(value);
+        } catch (NumberFormatException ignored) {
+            return def;
+        }
+    }
+
     // --- 写入方法族 ---
     // 约定：所有写入都应由应用进程发起，再同步到远程。
 
@@ -310,7 +321,18 @@ public class PrefsBridge {
     public static String getString(String key, String def) {
         String rKey = wrap(key);
         Object cached = sHookCache.get(rKey);
-        return cached instanceof String ? (String) cached : requireImpl().getString(rKey, def);
+        if (cached instanceof String stringValue) {
+            return stringValue;
+        }
+        if (cached instanceof Number numberValue) {
+            return String.valueOf(numberValue);
+        }
+        try {
+            return requireImpl().getString(rKey, def);
+        } catch (ClassCastException ignored) {
+            Object value = requireImpl().getAll().get(rKey);
+            return value == null ? def : String.valueOf(value);
+        }
     }
 
     /**
@@ -364,7 +386,25 @@ public class PrefsBridge {
     public static float getFloat(String key, float def) {
         String rKey = wrap(key);
         Object cached = sHookCache.get(rKey);
-        return cached instanceof Float ? (Float) cached : requireImpl().getFloat(rKey, def);
+        if (cached instanceof Number numberValue) {
+            return numberValue.floatValue();
+        }
+        if (cached instanceof String stringValue) {
+            return parseStringFloat(stringValue, def);
+        }
+        SharedPreferences prefs = requireImpl();
+        try {
+            return prefs.getFloat(rKey, def);
+        } catch (ClassCastException ignored) {
+            Object value = prefs.getAll().get(rKey);
+            if (value instanceof Number numberValue) {
+                return numberValue.floatValue();
+            }
+            if (value instanceof String stringValue) {
+                return parseStringFloat(stringValue, def);
+            }
+            return def;
+        }
     }
 
     /**
