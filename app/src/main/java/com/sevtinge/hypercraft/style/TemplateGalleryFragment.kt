@@ -19,7 +19,9 @@
 package com.sevtinge.hypercraft.style
 
 import android.app.Activity
+import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -37,6 +39,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.sevtinge.hypercraft.R
 import com.sevtinge.hypercraft.common.log.AndroidLog
+import com.sevtinge.hypercraft.hooker.systemui.template.ImportResult
 import com.sevtinge.hypercraft.hooker.systemui.template.TemplateLoadResult
 import com.sevtinge.hypercraft.hooker.systemui.template.TemplateRepository
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.ApplyPlan
@@ -57,6 +60,7 @@ import com.sevtinge.hypercraft.libhook.utils.api.DeviceHelper.System.getHyperOSV
 import com.sevtinge.hypercraft.utils.DialogHelper
 import fan.appcompat.app.AlertDialog
 import fan.appcompat.app.Fragment
+import java.io.IOException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import kotlin.math.roundToInt
@@ -344,11 +348,19 @@ class TemplateGalleryFragment : Fragment() {
     private fun saveCurrent(name: String) {
         val exec = executor ?: return
         exec.execute {
-            val saved = repository.saveUser(repository.snapshotCurrent(name))
-            repository.clearActive()
+            val saved = try {
+                repository.saveUser(repository.snapshotCurrent(name))
+            } catch (e: IOException) {
+                null
+            }
+            // Only clear the marker when the snapshot really reached disk.
+            if (saved != null) repository.clearActive()
             view?.post {
                 if (view == null || !isAdded) return@post
-                pendingExport = saved
+                if (saved == null) {
+                    toast(R.string.template_save_failed)
+                    return@post
+                }
                 reload()
                 toast(R.string.template_saved)
                 launchExportDocument(saved)
@@ -418,16 +430,19 @@ class TemplateGalleryFragment : Fragment() {
     }
 
     private fun onImportResult(resultCode: Int, data: Intent?) {
-        if (resultCode != Activity.RESULT_OK) return
+        if (resultCode != Activity.RESULT_OK || !isAdded) return
         val uri = data?.data ?: return
         val resolver = view?.context?.contentResolver ?: return
         val exec = executor ?: return
+        val readError = getString(R.string.template_import_failed)
 
         exec.execute {
-            val json = runCatching {
-                resolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-            }.getOrNull().orEmpty()
-            val result = repository.importJson(json)
+            val json = readImportJson(resolver, uri)
+            val result = if (json == null) {
+                ImportResult(null, listOf(readError), emptyList())
+            } else {
+                repository.importJson(json)
+            }
             view?.post {
                 if (view == null || !isAdded) return@post
                 when {
@@ -441,6 +456,25 @@ class TemplateGalleryFragment : Fragment() {
             }
         }
     }
+
+    /**
+     * Reads at most one chunk beyond [TemplateRepository.MAX_IMPORT_CHARS];
+     * the repository then reports the file as too large. Returns null only when
+     * the stream cannot be opened or read.
+     */
+    private fun readImportJson(resolver: ContentResolver, uri: Uri): String? = runCatching {
+        resolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+            val builder = StringBuilder()
+            val buffer = CharArray(IMPORT_CHUNK_CHARS)
+            var read = reader.read(buffer)
+            while (read >= 0) {
+                builder.append(buffer, 0, read)
+                if (builder.length > TemplateRepository.MAX_IMPORT_CHARS) break
+                read = reader.read(buffer)
+            }
+            builder.toString()
+        }
+    }.getOrNull()
 
     private fun showImportWarnings(warnings: List<String>) {
         if (view == null || !isAdded) return
@@ -533,6 +567,7 @@ class TemplateGalleryFragment : Fragment() {
         const val MIME_JSON = "application/json"
         const val REQ_IMPORT = 3001
         const val REQ_EXPORT_CURRENT = 3002
+        const val IMPORT_CHUNK_CHARS = 8 * 1024
         val ILLEGAL_FILE_CHARS = Regex("[^A-Za-z0-9_-]")
     }
 }

@@ -87,7 +87,7 @@ class TemplateValidator(private val capabilities: StyleCapabilities = StyleCapab
         if (template.schema != TemplateSerializer.SCHEMA_VERSION) {
             errors += TemplateIssue(null, "unsupported schema ${template.schema}", Severity.ERROR)
         }
-        if (!TemplateIds.isBuiltIn(template.id) && !TemplateIds.isUser(template.id)) {
+        if (!TemplateIds.isSafe(template.id)) {
             errors += TemplateIssue(null, "invalid template id", Severity.ERROR)
         }
         if (template.name.isBlank()) {
@@ -131,6 +131,8 @@ class TemplateValidator(private val capabilities: StyleCapabilities = StyleCapab
             StyleValueType.INT -> raw as? Int
             StyleValueType.FLOAT -> when (raw) {
                 is Int -> raw.toFloat()
+                is Long -> raw.toFloat()
+                is Float -> raw
                 is Double -> raw.toFloat()
                 else -> null
             }

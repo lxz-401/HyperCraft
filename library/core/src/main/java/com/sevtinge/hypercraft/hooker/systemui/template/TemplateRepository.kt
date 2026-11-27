@@ -35,6 +35,7 @@ import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateSource
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidator
 import com.sevtinge.hypercraft.libhook.utils.api.DeviceHelper
 import java.io.File
+import java.io.IOException
 
 /** Templates loaded from assets and user files, plus per-file read errors. */
 data class TemplateLoadResult(
@@ -117,7 +118,12 @@ class TemplateRepository(
         )
     }
 
-    /** Writes [template] as a user template and returns the stored copy. */
+    /**
+     * Writes [template] as a user template and returns the stored copy.
+     *
+     * @throws IOException when the file could not be replaced; the temporary
+     * file is removed in that case so a later load never sees a half write.
+     */
     fun saveUser(template: StyleTemplate): StyleTemplate {
         val id = TemplateIds.forImport(template.id, allIds(), System.currentTimeMillis())
         val saved = template.copy(id = id, source = TemplateSource.USER)
@@ -126,8 +132,13 @@ class TemplateRepository(
         val temp = File(filesDir, "$id.json.tmp")
         temp.writeText(TemplateSerializer.serialize(saved, includeLegacyFields = true))
         if (!temp.renameTo(target)) {
+            // renameTo does not always replace an existing file (some external
+            // filesystems refuse it), so retry once after removing the target.
             target.delete()
-            temp.renameTo(target)
+            if (!temp.renameTo(target)) {
+                temp.delete()
+                throw IOException("could not write ${target.name}")
+            }
         }
         return saved
     }
@@ -150,6 +161,9 @@ class TemplateRepository(
 
     /** Parses and validates [json], then saves it as a user template. Never applies. */
     fun importJson(json: String): ImportResult {
+        if (json.length > MAX_IMPORT_CHARS) {
+            return ImportResult(null, listOf("template file is too large"), emptyList())
+        }
         val template = try {
             TemplateSerializer.parse(json)
         } catch (e: TemplateParseException) {
@@ -159,16 +173,20 @@ class TemplateRepository(
         if (!validation.isApplicable) {
             return ImportResult(null, validation.errors.map(::formatIssue), emptyList())
         }
-        val saved = saveUser(template)
+        val saved = try {
+            saveUser(template)
+        } catch (e: IOException) {
+            return ImportResult(null, listOf(e.message ?: "could not save template"), emptyList())
+        }
         return ImportResult(saved, emptyList(), validation.warnings.map { it.message })
     }
 
     fun exportJson(template: StyleTemplate): String =
         TemplateSerializer.serialize(template, includeLegacyFields = true)
 
-    /** Deletes a user template file. Built-ins and unknown ids are ignored. */
+    /** Deletes a user template file. Built-ins and unsafe/unknown ids are ignored. */
     fun deleteUser(id: String): Boolean {
-        if (!TemplateIds.isUser(id)) return false
+        if (!TemplateIds.isUser(id) || !TemplateIds.isSafe(id)) return false
         return File(filesDir, "$id.json").delete()
     }
 
@@ -195,7 +213,14 @@ class TemplateRepository(
     private fun isTemplateFile(name: String): Boolean =
         name.endsWith(".json") && !name.endsWith(".tmp")
 
-    private companion object {
-        const val ASSET_DIR = "style_templates"
+    companion object {
+        /**
+         * Upper bound for an imported template file. Real templates are a few
+         * KiB; the picker also accepts arbitrary files when no JSON handler is
+         * installed, so an unbounded read could exhaust the app's heap.
+         */
+        const val MAX_IMPORT_CHARS = 512 * 1024
+
+        private const val ASSET_DIR = "style_templates"
     }
 }

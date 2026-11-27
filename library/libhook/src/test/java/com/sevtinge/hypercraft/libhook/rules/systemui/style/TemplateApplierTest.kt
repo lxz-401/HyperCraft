@@ -85,4 +85,11 @@ class TemplateApplierTest {
         assertTrue(plan.changes.isEmpty())
         assertNull(plan.changes[StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_LETTER_SPACING])
     }
+
+    @Test fun numericTypesCompareAcrossIntAndLong() {
+        val key = StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STYLE
+        val store = InMemoryStore(mutableMapOf(key to 2))
+        val plan = TemplateApplier(store).plan(mapOf(key to 2L))
+        assertTrue(plan.changes.isEmpty())
+    }
 }

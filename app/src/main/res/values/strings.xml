@@ -238,4 +238,6 @@
     <string name="template_default_name">My style</string>
     <string name="template_name_required">Enter a template name</string>
     <string name="template_export_failed">Could not write the export file</string>
+    <string name="template_save_failed">Could not save the template</string>
+    <string name="template_import_failed">Could not read the template file</string>
 </resources>

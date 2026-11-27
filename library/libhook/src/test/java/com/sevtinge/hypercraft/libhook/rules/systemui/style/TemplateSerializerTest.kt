@@ -63,6 +63,26 @@ class TemplateSerializerTest {
         assertEquals(setOf("a", "b"), template.values["k"])
     }
 
+    @Test fun toleratesUtf8Bom() {
+        val template = TemplateSerializer.parse("\uFEFF" + builtIn)
+        assertEquals("builtin.sample", template.id)
+        assertEquals(2, template.values["system_ui_statusbar_clock_style"])
+    }
+
+    @Test fun keepsIntegralNumbersOutsideIntRange() {
+        val template = TemplateSerializer.parse(
+            """{"schema":1,"id":"user.x","values":{"system_ui_notification_card_radius":2147483648}}""",
+        )
+        assertEquals(2147483648L, template.values["system_ui_notification_card_radius"])
+    }
+
+    @Test fun keepsIntegralNumbersOutsideLongRange() {
+        val template = TemplateSerializer.parse(
+            """{"schema":1,"id":"user.x","values":{"k":100000000000000000000}}""",
+        )
+        assertTrue(template.values["k"] is Double)
+    }
+
     @Test(expected = TemplateParseException::class)
     fun rejectsInvalidPaletteColor() {
         TemplateSerializer.parse("""{"schema":1,"id":"user.x","palette":{"accent":"blue"},"values":{}}""")

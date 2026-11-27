@@ -3,7 +3,9 @@ package com.sevtinge.hypercraft.hooker.systemui.template
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.DeviceProfile
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleKeys
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleTemplate
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateIds
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -87,6 +89,52 @@ class TemplateRepositoryTest {
         val saved = repository().saveUser(StyleTemplate(schema = 1, id = "user.2", name = "Temp", values = mapOf(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STYLE to 1)))
         assertTrue(repository().deleteUser(saved.id))
         assertNull(repository().loadAll().templates.firstOrNull { it.id == saved.id })
+    }
+
+    @Test fun deleteUserRefusesPathTraversal() {
+        filesDir.mkdirs()
+        File(filesDir, "user...").mkdirs()
+        val victim = File(filesDir, "escape.json").apply { writeText("keep") }
+        assertFalse(repository().deleteUser("user.../../escape"))
+        assertTrue(victim.exists())
+    }
+
+    @Test fun importRejectsUnsafeId() {
+        val result = repository().importJson(
+            """{"schema":1,"id":"user.../../escape","name":"Escape","values":{"system_ui_statusbar_clock_style":2}}""",
+        )
+        assertFalse(result.success)
+        assertTrue(result.errors.single().contains("invalid template id"))
+        assertFalse(filesDir.listFiles().orEmpty().any { it.name == "escape.json" })
+    }
+
+    @Test fun saveUserReidentifiesUnsafeId() {
+        val saved = repository().saveUser(
+            StyleTemplate(schema = 1, id = "user.../../escape", name = "Safe", values = mapOf(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STYLE to 1)),
+        )
+        assertTrue(TemplateIds.isSafe(saved.id))
+        assertTrue(File(filesDir, "${saved.id}.json").exists())
+    }
+
+    @Test fun importRejectsOversizedFile() {
+        val result = repository().importJson(" ".repeat(TemplateRepository.MAX_IMPORT_CHARS + 1))
+        assertFalse(result.success)
+        assertTrue(result.errors.single().contains("too large"))
+    }
+
+    @Test(expected = IOException::class)
+    fun saveUserCleansUpWhenTheTargetCannotBeReplaced() {
+        filesDir.mkdirs()
+        // A non-empty directory cannot be replaced by renameTo or removed by delete().
+        val blocker = File(filesDir, "user.9.json").apply { mkdirs() }
+        File(blocker, "keep").writeText("x")
+        try {
+            repository().saveUser(
+                StyleTemplate(schema = 1, id = "user.9", name = "Saved", values = mapOf(StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STYLE to 1)),
+            )
+        } finally {
+            assertFalse(File(filesDir, "user.9.json.tmp").exists())
+        }
     }
 
     @Test fun exportJsonRoundTrips() {

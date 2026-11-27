@@ -104,5 +104,5 @@ class TemplateApplier(private val store: StyleValueStore) {
     }
 
     private fun isNumeric(value: Any): Boolean =
-        value is Int || value is Float || value is Double
+        value is Int || value is Long || value is Float || value is Double
 }

@@ -48,8 +48,12 @@ object TemplateSerializer {
     private val HEX_ARGB = Regex("^#[0-9a-fA-F]{8}$")
 
     fun parse(json: String): StyleTemplate {
+        // Files saved on Windows or re-encoded by an editor often start with a
+        // UTF-8 BOM. JSON does not allow it, but rejecting an otherwise valid
+        // template for it would be needlessly strict.
+        val text = json.removePrefix("\uFEFF")
         val root = try {
-            JsonParser.parseString(json)
+            JsonParser.parseString(text)
         } catch (e: JsonParseException) {
             throw TemplateParseException(e.message ?: "malformed JSON")
         }
@@ -153,10 +157,17 @@ object TemplateSerializer {
                     throw unsupportedValue(key)
                 }
                 if (!isIntegral(decimal)) return decimal.toDouble()
+                // Keep an out-of-range integer as Long/Double instead of failing
+                // the whole file: loading still succeeds and validation reports
+                // only the offending key.
                 return try {
                     decimal.intValueExact()
                 } catch (e: ArithmeticException) {
-                    throw unsupportedValue(key)
+                    try {
+                        decimal.longValueExact()
+                    } catch (e: ArithmeticException) {
+                        decimal.toDouble()
+                    }
                 }
             }
         }

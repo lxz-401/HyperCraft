@@ -53,6 +53,24 @@ class TemplateValidatorTest {
         assertEquals(0f, result.normalizedValues[StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_LETTER_SPACING])
     }
 
+    @Test fun longAndFloatForFloatKeyAreNormalized() {
+        val key = StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_LETTER_SPACING
+        val longResult = TemplateValidator().validate(template(key to 0L), device)
+        assertTrue(longResult.isApplicable)
+        assertEquals(0f, longResult.normalizedValues[key])
+
+        val floatResult = TemplateValidator().validate(template(key to 0.05f), device)
+        assertTrue(floatResult.isApplicable)
+        assertEquals(0.05f, floatResult.normalizedValues[key])
+    }
+
+    @Test fun outOfRangeIntegralForIntKeyIsAnError() {
+        val key = StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_RADIUS
+        val result = TemplateValidator().validate(template(key to 2147483648L), device)
+        assertFalse(result.isApplicable)
+        assertEquals(key, result.errors.single().key)
+    }
+
     @Test fun outOfRangeValueIsClampedWithWarning() {
         val result = TemplateValidator().validate(
             template(StyleKeys.SYSTEM_UI_VOLUME_ONEUI_RADIUS to 99), device,
@@ -76,6 +94,12 @@ class TemplateValidatorTest {
     @Test fun invalidIdAndBlankNameAreErrors() {
         val result = TemplateValidator().validate(template().copy(id = "material", name = " "), device)
         assertEquals(2, result.errors.size)
+    }
+
+    @Test fun unsafeIdIsAnError() {
+        val result = TemplateValidator().validate(template().copy(id = "user.../../escape"), device)
+        assertFalse(result.isApplicable)
+        assertEquals(null, result.errors.single().key)
     }
 
     @Test fun unsupportedClockPositionIsDroppedWithWarning() {
