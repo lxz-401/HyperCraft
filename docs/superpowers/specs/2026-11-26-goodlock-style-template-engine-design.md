@@ -325,23 +325,32 @@ builds where the notification background has no blur primitive.
 
 ### 9.1 Template Gallery
 
-`StylesPageFragment` keeps hosting `StylePresetSettings`. The hub gets a new
-first entry, **Template Gallery**, which opens
-`TemplateGalleryFragment` in the app module. The hub XML references it by fully
-qualified class name at runtime; `library/core` never links against app classes,
-so the dependency direction stays `app → library/core`.
+`StylesPageFragment` keeps hosting `StylePresetSettings`. The hub gets a
+**My templates** entry, which opens `TemplateGalleryFragment` in the app module
+and acts as the one place to save, import, export and delete templates.
+`Status bar` and `Volume` each gain a **Templates** entry that opens the same
+fragment scoped to that section by a `style_category` `<extra>` on the
+preference. The hub XML references it by fully qualified class name at runtime;
+`library/core` never links against app classes, so the dependency direction stays
+`app → library/core`.
 
-- Header: category chips (`All`, `Status bar`, `Quick settings`, `Volume`,
-  `Notifications`).
+- Unscoped: header category chips (`All`, `Status bar`, `Quick settings`,
+  `Volume`, `Notifications`).
+- Scoped: no chips, no import/save toolbar and no card overflow; only templates
+  that carry values for that section are listed, and applying one validates and
+  writes only that section's catalogued keys.
 - Grid/list of cards. Each card shows: name, author, tags, and a
   `TemplatePreviewView` with three mini previews (status bar clock, three QS
   tiles, a volume capsule) drawn from `palette`.
 - Card actions: **Apply**, overflow menu with **Export** and **Delete** (user
   templates only).
-- Toolbar actions: **Save current as template**, **Import**.
+- Toolbar actions (unscoped): **Save current as template**, **Import**.
 - Empty state explains how to import or save a template.
 - Applying a template opens a confirmation sheet listing the number of changed
   settings and warnings, then applies and offers **Restart SystemUI**.
+- **Active** is a value match against the current preferences for the visible
+  scope, not a stored template id, so a manual tweak in another section does not
+  clear the badge.
 
 ### 9.2 Studio screens
 
@@ -560,7 +569,7 @@ App/UI:
 - `library/core/src/main/res/xml/system_ui_clock_studio.xml`
 - `library/core/src/main/res/xml/system_ui_qs_tile_style.xml`
 - `library/core/src/main/res/xml/system_ui_notification_card_style.xml`
-- `library/core/src/main/res/xml/system_ui_style_presets.xml` (gallery entry)
+- `library/core/src/main/res/xml/system_ui_style_presets.xml` (template manager entry)
 - `app/src/main/res/xml/settings_header.xml` (optional top-level entry)
 
 Assets and docs:
@@ -576,9 +585,10 @@ Registration:
 
 ## 17. Acceptance Criteria
 
-- The Style tab shows a template gallery with the 5 built-ins and any user
-  templates.
-- Applying a template changes preferences atomically and shows a restart action.
+- The Style tab opens a template manager with the 5 built-ins and any user
+  templates; the Status bar and Volume screens open it scoped to that section.
+- Applying a scoped template touches only that section's keys; applying from the
+  hub changes preferences atomically and shows a restart action.
 - "Save current as template" produces a valid JSON file; importing it on another
   device reproduces the style.
 - Invalid templates are rejected with a readable error; no partial writes.
