@@ -118,4 +118,8 @@
     <string name="style_preset_ios">iOS</string>
     <string name="style_template_gallery">Template gallery</string>
     <string name="style_template_gallery_desc">Apply a complete style in one step</string>
+    <string name="style_my_templates">My templates</string>
+    <string name="style_my_templates_desc">Save, import, export or delete style templates</string>
+    <string name="style_section_templates">Templates</string>
+    <string name="style_section_templates_desc">Apply a ready-made look to this section</string>
 </resources>

@@ -18,24 +18,13 @@
   -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    app:myLocation="@string/style_preset_title"
+    app:myLocation="@string/styles"
     app:quick_restart="com.android.systemui">
-    <PreferenceCategory android:title="@string/style_template_gallery">
+    <PreferenceCategory android:title="@string/style_section_templates">
         <Preference
             android:fragment="com.sevtinge.hypercraft.style.TemplateGalleryFragment"
-            android:summary="@string/style_template_gallery_desc"
-            android:title="@string/style_template_gallery" />
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:title="@string/style_preset_title">
-        <fan.preference.DropDownPreference
-            android:defaultValue="oneui"
-            android:key="prefs_key_style_preset"
-            android:summary="@string/style_preset_desc"
-            android:title="@string/style_preset_title"
-            app:entries="@array/style_preset_entries"
-            app:entryValues="@array/style_preset_values" />
+            android:summary="@string/style_my_templates_desc"
+            android:title="@string/style_my_templates" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/system_ui_volume_style_title">

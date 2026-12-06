@@ -1,8 +1,10 @@
 package com.sevtinge.hypercraft.hooker.systemui.template
 
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.DeviceProfile
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCategory
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateSerializer
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidator
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.hasCategory
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -29,6 +31,14 @@ class BuiltInTemplatesTest {
             val validation = TemplateValidator().validate(template, device)
             assertTrue("${file.name}: ${validation.errors}", validation.isApplicable)
             assertTrue("${file.name}: ${validation.warnings}", validation.warnings.isEmpty())
+            assertTrue(
+                "${file.name} has no status bar values",
+                template.hasCategory(StyleCategory.STATUS_BAR),
+            )
+            assertTrue(
+                "${file.name} has no volume values",
+                template.hasCategory(StyleCategory.VOLUME),
+            )
         }
     }
 }

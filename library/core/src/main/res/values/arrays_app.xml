@@ -1171,17 +1171,4 @@
         <item>3</item>
     </string-array>
 
-    <string-array name="style_preset_entries">
-        <item>@string/style_preset_material</item>
-        <item>@string/style_preset_oneui</item>
-        <item>@string/style_preset_minimal</item>
-        <item>@string/style_preset_custom</item>
-    </string-array>
-
-    <string-array name="style_preset_values">
-        <item>material</item>
-        <item>oneui</item>
-        <item>minimal</item>
-        <item>custom</item>
-    </string-array>
 </resources>

@@ -208,7 +208,10 @@
     <string name="template_filter_quick_settings">Quick settings</string>
     <string name="template_filter_volume">Volume</string>
     <string name="template_filter_notifications">Notifications</string>
+    <string name="template_title_all">My templates</string>
+    <string name="template_title_scoped">%1$s templates</string>
     <string name="template_empty">No templates yet. Save your current style or import a template file.</string>
+    <string name="template_empty_section">No templates for this section yet.</string>
     <string name="template_active">Active</string>
     <string name="template_apply">Apply</string>
     <string name="template_unsupported">Requires a newer HyperOS</string>

@@ -23,8 +23,21 @@
     "system_ui_statusbar_battery_percent_at_right": true,
     "system_ui_statusbar_battery_percent_show_sign": true,
     "system_ui_statusbar_battery_detail_enable": false,
+    "system_ui_statusbar_clock_studio_enable": true,
+    "system_ui_statusbar_clock_font": "system",
+    "system_ui_statusbar_clock_weight": 600,
+    "system_ui_statusbar_clock_letter_spacing": 0.02,
+    "system_ui_statusbar_clock_show_am_pm": false,
     "system_ui_volume_oneui_style": true,
     "system_ui_volume_style_preset": "oneui",
+    "system_ui_volume_use_custom_geometry": false,
+    "system_ui_volume_oneui_radius": 28,
+    "system_ui_volume_slider_width": 52,
+    "system_ui_volume_oneui_custom_color": false,
+    "system_ui_volume_oneui_color": -13338378,
+    "system_ui_volume_custom_bg": false,
+    "system_ui_volume_bg_color": 855638016,
+    "system_ui_volume_haptic": true,
     "system_control_center_old_enable": false
   }
 }

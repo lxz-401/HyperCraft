@@ -9,6 +9,17 @@
     app:myLocation="@string/system_ui_volume_style_title"
     app:quick_restart="com.android.systemui">
 
+    <PreferenceCategory android:title="@string/style_section_templates">
+        <Preference
+            android:fragment="com.sevtinge.hypercraft.style.TemplateGalleryFragment"
+            android:summary="@string/style_section_templates_desc"
+            android:title="@string/style_section_templates">
+            <extra
+                android:name="style_category"
+                android:value="VOLUME" />
+        </Preference>
+    </PreferenceCategory>
+
     <com.sevtinge.hypercraft.prefs.LayoutPreference
         android:key="prefs_key_volume_style_preview"
         android:layout="@layout/layout_volume_style_preview"

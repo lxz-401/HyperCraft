@@ -46,3 +46,14 @@ data class StyleTemplate(
 /** Categories touched by this template, based on the catalog. */
 fun StyleTemplate.categories(): Set<StyleCategory> =
     values.keys.mapNotNull { StyleKeyCatalog.find(it)?.category }.toSet()
+
+/** True when [category] has at least one catalogued value in this template. */
+fun StyleTemplate.hasCategory(category: StyleCategory): Boolean =
+    values.keys.any { StyleKeyCatalog.find(it)?.category == category }
+
+/**
+ * The catalogued values of this template that belong to [category]. Unknown
+ * keys are dropped, so the result is safe to hand to the value store.
+ */
+fun StyleTemplate.valuesFor(category: StyleCategory): Map<String, Any> =
+    values.filterKeys { StyleKeyCatalog.find(it)?.category == category }

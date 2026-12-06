@@ -18,38 +18,17 @@
  */
 package com.sevtinge.hypercraft.hooker.systemui;
 
-import androidx.annotation.NonNull;
-import androidx.preference.Preference;
-
 import com.sevtinge.hypercraft.core.R;
 import com.sevtinge.hypercraft.dashboard.DashboardFragment;
-import com.sevtinge.hypercraft.libhook.rules.systemui.style.StylePreset;
 
 /**
- * Style preset manager screen: apply a built-in style bundle in one step.
- * Style templates are managed from the template gallery entry.
+ * Style hub: hosts the style template manager and the volume panel style
+ * screen. Templates themselves are applied from the section they restyle.
  */
-public class StylePresetSettings extends DashboardFragment
-    implements Preference.OnPreferenceChangeListener {
+public class StylePresetSettings extends DashboardFragment {
 
     @Override
     public int getPreferenceScreenResId() {
         return R.xml.system_ui_style_presets;
-    }
-
-    @Override
-    public void initPrefs() {
-        Preference preset = findPreference("prefs_key_style_preset");
-        if (preset != null) {
-            preset.setOnPreferenceChangeListener(this);
-        }
-    }
-
-    @Override
-    public boolean onPreferenceChange(@NonNull Preference preference, @NonNull Object newValue) {
-        if ("prefs_key_style_preset".equals(preference.getKey())) {
-            StylePreset.byId(String.valueOf(newValue)).apply();
-        }
-        return true;
     }
 }

@@ -76,7 +76,4 @@ object StyleKeys {
     const val SYSTEM_UI_NOTIFICATION_CARD_BG_ALPHA = "system_ui_notification_card_bg_alpha"
     const val SYSTEM_UI_NOTIFICATION_CARD_DIVIDER = "system_ui_notification_card_divider"
     const val SYSTEM_UI_NOTIFICATION_CARD_BLUR = "system_ui_notification_card_blur"
-
-    /** Id of the last applied template, used by the gallery's "Active" badge. */
-    const val ACTIVE_TEMPLATE_ID = "style_template_active_id"
 }

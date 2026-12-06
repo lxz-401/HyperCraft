@@ -101,6 +101,13 @@ public interface ActivityCallback {
         String mFragmentName = preference.getFragment();
         CharSequence title = preference.getTitle();
         String mTitle = title != null ? title.toString() : "";
+        // `<extra>` entries on the preference become fragment arguments, so a
+        // preference can scope the screen it opens (e.g. style_category).
+        Bundle extras = preference.getExtras();
+        if (extras != null && !extras.isEmpty()) {
+            if (args == null) args = new Bundle();
+            args.putAll(extras);
+        }
         SettingLauncherHelper.onStartSettingsForArguments(context, cls, mFragmentName, args, mTitle);
     }
 }

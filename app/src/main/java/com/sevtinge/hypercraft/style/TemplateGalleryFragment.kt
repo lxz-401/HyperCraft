@@ -48,13 +48,16 @@ import com.sevtinge.hypercraft.libhook.rules.systemui.style.DeviceProfile
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.PrefsStyleValueStore
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCapabilities
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCategory
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleKeyCatalog
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleTemplate
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateApplier
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateIds
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateIssue
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidation
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateValidator
-import com.sevtinge.hypercraft.libhook.rules.systemui.style.categories
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.hasCategory
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.matches
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.valuesFor
 import com.sevtinge.hypercraft.libhook.utils.api.DeviceHelper.System.getAndroidVersion
 import com.sevtinge.hypercraft.libhook.utils.api.DeviceHelper.System.getHyperOSVersion
 import com.sevtinge.hypercraft.utils.DialogHelper
@@ -76,6 +79,16 @@ class TemplateGalleryFragment : Fragment() {
 
     private val repository by lazy { TemplateRepository(requireContext()) }
 
+    /**
+     * Non-null when the gallery was opened from a section screen: the list is
+     * locked to that section and applying only touches that section's keys.
+     */
+    private val scopeCategory: StyleCategory? by lazy {
+        arguments?.getString(ARG_STYLE_CATEGORY)?.let { raw ->
+            StyleCategory.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
+        }
+    }
+
     private var executor: ExecutorService? = null
     private var loaded = TemplateLoadResult(emptyList(), emptyList())
     private var selectedCategory: StyleCategory? = null
@@ -88,7 +101,8 @@ class TemplateGalleryFragment : Fragment() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setThemeRes(R.style.NavigatorContentTheme)
-        setHasOptionsMenu(true)
+        selectedCategory = scopeCategory
+        setHasOptionsMenu(scopeCategory == null)
     }
 
     override fun onInflateView(
@@ -99,27 +113,37 @@ class TemplateGalleryFragment : Fragment() {
 
     override fun onViewInflated(view: View, savedInstanceState: Bundle?) {
         super.onViewInflated(view, savedInstanceState)
-        getActionBar()?.setTitle(com.sevtinge.hypercraft.core.R.string.style_template_gallery)
+        getActionBar()?.setTitle(title())
 
         templateEmpty = view.findViewById(R.id.template_empty)
+        templateEmpty?.setText(
+            if (scopeCategory == null) R.string.template_empty else R.string.template_empty_section,
+        )
 
         val list = view.findViewById<RecyclerView>(R.id.template_list)
         val cardAdapter = TemplateCardAdapter(
             onApply = ::requestApply,
             onMore = ::showCardActions,
+            showActions = scopeCategory == null,
         )
         adapter = cardAdapter
         list.layoutManager = LinearLayoutManager(requireContext())
         list.adapter = cardAdapter
 
-        buildFilterChips(view.findViewById(R.id.template_filter_container))
+        if (scopeCategory == null) {
+            buildFilterChips(view.findViewById(R.id.template_filter_container))
+        } else {
+            view.findViewById<View>(R.id.template_filter_scroll).visibility = View.GONE
+        }
 
         executor = Executors.newSingleThreadExecutor()
         reload()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        getMenuInflater().inflate(R.menu.menu_template_gallery, menu)
+        if (scopeCategory == null) {
+            getMenuInflater().inflate(R.menu.menu_template_gallery, menu)
+        }
         return super.onCreateOptionsMenu(menu)
     }
 
@@ -138,16 +162,16 @@ class TemplateGalleryFragment : Fragment() {
     private fun buildFilterChips(container: LinearLayout) {
         val context = requireContext()
         val textColors = ContextCompat.getColorStateList(context, R.color.template_filter_text)
-        val filters = listOf<Pair<StyleCategory?, Int>>(
-            null to R.string.template_filter_all,
-            StyleCategory.STATUS_BAR to R.string.template_filter_status_bar,
-            StyleCategory.QUICK_SETTINGS to R.string.template_filter_quick_settings,
-            StyleCategory.VOLUME to R.string.template_filter_volume,
-            StyleCategory.NOTIFICATIONS to R.string.template_filter_notifications,
+        val filters = listOf(
+            null,
+            StyleCategory.STATUS_BAR,
+            StyleCategory.QUICK_SETTINGS,
+            StyleCategory.VOLUME,
+            StyleCategory.NOTIFICATIONS,
         )
-        filters.forEach { (category, labelRes) ->
+        filters.forEach { category ->
             val chip = TextView(context).apply {
-                text = context.getString(labelRes)
+                text = context.getString(filterLabel(category))
                 setTextColor(textColors)
                 setBackgroundResource(R.drawable.bg_template_filter)
                 setPadding(dp(12), dp(6), dp(12), dp(6))
@@ -170,6 +194,19 @@ class TemplateGalleryFragment : Fragment() {
         }
     }
 
+    private fun filterLabel(category: StyleCategory?): Int = when (category) {
+        null, StyleCategory.SYSTEM -> R.string.template_filter_all
+        StyleCategory.STATUS_BAR -> R.string.template_filter_status_bar
+        StyleCategory.QUICK_SETTINGS -> R.string.template_filter_quick_settings
+        StyleCategory.VOLUME -> R.string.template_filter_volume
+        StyleCategory.NOTIFICATIONS -> R.string.template_filter_notifications
+    }
+
+    private fun title(): CharSequence {
+        val scope = scopeCategory ?: return getString(R.string.template_title_all)
+        return getString(R.string.template_title_scoped, getString(filterLabel(scope)))
+    }
+
     private fun reload() {
         val exec = executor ?: return
         errorsReported = false
@@ -189,16 +226,17 @@ class TemplateGalleryFragment : Fragment() {
         val cardAdapter = adapter ?: return
         val empty = templateEmpty ?: return
 
+        val filter = scopeCategory ?: selectedCategory
         val visible = loaded.templates.filter { template ->
-            selectedCategory == null || template.categories().contains(selectedCategory)
+            filter == null || template.hasCategory(filter)
         }
-        val activeId = repository.activeId()
+        val store = PrefsStyleValueStore()
         val hyperOSVersion = getHyperOSVersion()
         val items = visible.map { template ->
             val minHyperOS = template.minHyperOS
             TemplateCardItem(
                 template = template,
-                active = template.id == activeId,
+                active = store.matches(activeValues(template)),
                 supported = minHyperOS == null || minHyperOS <= hyperOSVersion,
             )
         }
@@ -218,6 +256,17 @@ class TemplateGalleryFragment : Fragment() {
     }
 
     /**
+     * The values compared against the store for the "Active" badge. A scoped
+     * gallery compares only that section, so a manual tweak in another section
+     * never clears the marker.
+     */
+    private fun activeValues(template: StyleTemplate): Map<String, Any> {
+        val scope = scopeCategory
+        if (scope != null) return template.valuesFor(scope)
+        return template.values.filterKeys { StyleKeyCatalog.find(it) != null }
+    }
+
+    /**
      * Validates and plans [template] off the main thread, then asks the user to
      * confirm before anything is written. The dialog can outlive the fragment
      * view, so every callback re-checks the view.
@@ -231,7 +280,8 @@ class TemplateGalleryFragment : Fragment() {
 
         val exec = executor ?: return
         exec.execute {
-            val validation = TemplateValidator(capabilities()).validate(template, deviceProfile())
+            val validation = TemplateValidator(capabilities())
+                .validate(template, deviceProfile(), scopeCategory)
             val plan = if (validation.isApplicable) {
                 TemplateApplier(PrefsStyleValueStore()).plan(validation.normalizedValues)
             } else {
@@ -288,7 +338,6 @@ class TemplateGalleryFragment : Fragment() {
             return
         }
 
-        repository.markActive(template.id)
         reload()
         Toast.makeText(
             requireContext(),
@@ -349,12 +398,10 @@ class TemplateGalleryFragment : Fragment() {
         val exec = executor ?: return
         exec.execute {
             val saved = try {
-                repository.saveUser(repository.snapshotCurrent(name))
+                repository.saveUser(repository.snapshotCurrent(name, scopeCategory))
             } catch (e: IOException) {
                 null
             }
-            // Only clear the marker when the snapshot really reached disk.
-            if (saved != null) repository.clearActive()
             view?.post {
                 if (view == null || !isAdded) return@post
                 if (saved == null) {
@@ -518,7 +565,6 @@ class TemplateGalleryFragment : Fragment() {
                 val exec = executor ?: return@setPositiveButton
                 exec.execute {
                     repository.deleteUser(template.id)
-                    if (repository.activeId() == template.id) repository.clearActive()
                     view?.post {
                         if (view == null || !isAdded) return@post
                         toast(R.string.template_deleted)
@@ -564,6 +610,9 @@ class TemplateGalleryFragment : Fragment() {
 
     private companion object {
         const val TAG = "TemplateGallery"
+
+        /** Preference extra that locks the gallery to one section. */
+        const val ARG_STYLE_CATEGORY = "style_category"
         const val MIME_JSON = "application/json"
         const val REQ_IMPORT = 3001
         const val REQ_EXPORT_CURRENT = 3002

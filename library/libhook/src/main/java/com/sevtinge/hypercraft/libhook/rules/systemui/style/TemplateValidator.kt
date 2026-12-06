@@ -60,13 +60,24 @@ data class TemplateValidation(
  * [TemplateValidation.isApplicable] as false.
  */
 class TemplateValidator(private val capabilities: StyleCapabilities = StyleCapabilities()) {
-    fun validate(template: StyleTemplate, device: DeviceProfile): TemplateValidation {
+    /**
+     * Validates [template] against [device].
+     *
+     * When [category] is non-null only catalogued keys owned by that category
+     * are normalized, so a section-scoped apply can never change another
+     * section's settings (and a broken value elsewhere cannot block it).
+     */
+    fun validate(
+        template: StyleTemplate,
+        device: DeviceProfile,
+        category: StyleCategory? = null,
+    ): TemplateValidation {
         val errors = mutableListOf<TemplateIssue>()
         val warnings = mutableListOf<TemplateIssue>()
         val normalized = LinkedHashMap<String, Any>()
 
         validateIdentity(template, device, errors)
-        normalizeValues(template, normalized, errors)
+        normalizeValues(template, normalized, errors, category)
         clampRanges(normalized, warnings)
         applyCapabilityGates(normalized, warnings)
         applyConflictRules(normalized, warnings)
@@ -103,6 +114,7 @@ class TemplateValidator(private val capabilities: StyleCapabilities = StyleCapab
         template: StyleTemplate,
         normalized: MutableMap<String, Any>,
         errors: MutableList<TemplateIssue>,
+        category: StyleCategory?,
     ) {
         template.values.forEach { (key, raw) ->
             val spec = StyleKeyCatalog.find(key)
@@ -110,6 +122,7 @@ class TemplateValidator(private val capabilities: StyleCapabilities = StyleCapab
                 errors += TemplateIssue(key, "unknown key", Severity.ERROR)
                 return@forEach
             }
+            if (category != null && spec.category != category) return@forEach
             val value = normalize(spec, raw)
             if (value == null) {
                 errors += TemplateIssue(key, "expected ${spec.type}", Severity.ERROR)

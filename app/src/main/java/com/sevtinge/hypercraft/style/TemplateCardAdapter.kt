@@ -43,6 +43,7 @@ data class TemplateCardItem(
 class TemplateCardAdapter(
     private val onApply: (StyleTemplate) -> Unit,
     private val onMore: (View, StyleTemplate) -> Unit,
+    private val showActions: Boolean = true,
 ) : RecyclerView.Adapter<TemplateCardAdapter.Holder>() {
 
     private var items: List<TemplateCardItem> = emptyList()
@@ -60,7 +61,7 @@ class TemplateCardAdapter(
     }
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        holder.bind(items[position], onApply, onMore)
+        holder.bind(items[position], onApply, onMore, showActions)
     }
 
     override fun getItemCount(): Int = items.size
@@ -79,6 +80,7 @@ class TemplateCardAdapter(
             item: TemplateCardItem,
             onApply: (StyleTemplate) -> Unit,
             onMore: (View, StyleTemplate) -> Unit,
+            showActions: Boolean,
         ) {
             val template = item.template
             val context = itemView.context
@@ -113,7 +115,8 @@ class TemplateCardAdapter(
                 apply.setOnClickListener(null)
             }
 
-            more.setOnClickListener { onMore(it, template) }
+            more.visibility = if (showActions) View.VISIBLE else View.GONE
+            more.setOnClickListener(if (showActions) { { onMore(it, template) } } else null)
         }
     }
 

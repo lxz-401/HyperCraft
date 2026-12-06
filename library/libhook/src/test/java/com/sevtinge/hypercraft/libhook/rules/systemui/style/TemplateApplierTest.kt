@@ -92,4 +92,16 @@ class TemplateApplierTest {
         val plan = TemplateApplier(store).plan(mapOf(key to 2L))
         assertTrue(plan.changes.isEmpty())
     }
+
+    @Test fun matchesRequiresEveryValue() {
+        val key = StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STYLE
+        val font = StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_FONT
+        val store = InMemoryStore(mutableMapOf(key to 2, font to "serif"))
+        assertTrue(store.matches(mapOf(key to 2L, font to "serif")))
+        assertFalse(store.matches(mapOf(key to 2, font to "system")))
+    }
+
+    @Test fun emptyValuesNeverMatch() {
+        assertFalse(InMemoryStore().matches(emptyMap()))
+    }
 }

@@ -20,6 +20,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     app:myLocation="@string/system_ui_statusbar_title"
     app:quick_restart="com.android.systemui">
+    <PreferenceCategory android:title="@string/style_section_templates">
+        <Preference
+            android:fragment="com.sevtinge.hypercraft.style.TemplateGalleryFragment"
+            android:summary="@string/style_section_templates_desc"
+            android:title="@string/style_section_templates">
+            <extra
+                android:name="style_category"
+                android:value="STATUS_BAR" />
+        </Preference>
+    </PreferenceCategory>
+
     <PreferenceCategory>
         <Preference
             android:fragment="com.sevtinge.hypercraft.hooker.systemui.statusbar.IconManageNewSettings"

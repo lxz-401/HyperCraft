@@ -23,10 +23,6 @@ class StyleKeyCatalogTest {
         }
     }
 
-    @Test fun catalogCoversLegacyExportKeys() {
-        StylePreset.EXPORT_KEYS.forEach { assertNotNull("missing legacy key $it", StyleKeyCatalog.find(it)) }
-    }
-
     @Test fun catalogContainsEveryStudioKey() {
         val newKeys = listOf(
             StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STUDIO_ENABLE,

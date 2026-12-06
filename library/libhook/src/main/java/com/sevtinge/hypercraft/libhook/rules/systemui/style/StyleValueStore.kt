@@ -31,6 +31,24 @@ interface StyleValueStore {
 }
 
 /**
+ * Numeric-tolerant value comparison used by the applier and by the "already
+ * applied" check, so `1`, `1L` and `1.0f` are the same value.
+ */
+fun styleValuesEqual(current: Any?, incoming: Any?): Boolean {
+    if (current is Number && incoming is Number) {
+        return current.toDouble() == incoming.toDouble()
+    }
+    return current == incoming
+}
+
+/**
+ * True when every entry in [values] already matches this store. An empty map
+ * never matches: a template with nothing to apply is not "active".
+ */
+fun StyleValueStore.matches(values: Map<String, Any>): Boolean =
+    values.isNotEmpty() && values.all { (key, value) -> styleValuesEqual(read(key), value) }
+
+/**
  * Result of diffing normalized template values against the current store.
  *
  * [changes] only holds keys whose value would actually change; [unchanged]
@@ -67,7 +85,7 @@ class TemplateApplier(private val store: StyleValueStore) {
         val unchanged = LinkedHashSet<String>()
         normalizedValues.forEach { (key, value) ->
             val current = store.read(key) ?: StyleKeyCatalog.require(key).defaultValue
-            if (valuesEqual(current, value)) unchanged.add(key) else changes[key] = value
+            if (styleValuesEqual(current, value)) unchanged.add(key) else changes[key] = value
         }
         return ApplyPlan(changes, unchanged)
     }
@@ -97,12 +115,4 @@ class TemplateApplier(private val store: StyleValueStore) {
         }
         return ApplyResult(plan.changes.size)
     }
-
-    private fun valuesEqual(current: Any, incoming: Any): Boolean {
-        if (!isNumeric(current) || !isNumeric(incoming)) return current == incoming
-        return (current as Number).toDouble() == (incoming as Number).toDouble()
-    }
-
-    private fun isNumeric(value: Any): Boolean =
-        value is Int || value is Long || value is Float || value is Double
 }

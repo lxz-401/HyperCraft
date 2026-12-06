@@ -19,12 +19,11 @@
 package com.sevtinge.hypercraft.hooker.systemui.template
 
 import android.content.Context
-import com.sevtinge.hypercraft.common.utils.PrefsBridge
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.DeviceProfile
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.PrefsStyleValueStore
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCapabilities
+import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleCategory
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleKeyCatalog
-import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleKeys
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleTemplate
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.StyleValueStore
 import com.sevtinge.hypercraft.libhook.rules.systemui.style.TemplateIds
@@ -143,10 +142,15 @@ class TemplateRepository(
         return saved
     }
 
-    /** Captures the current values of every catalogued key as a user template. */
-    fun snapshotCurrent(name: String): StyleTemplate {
+    /**
+     * Captures the current values of every catalogued key as a user template.
+     * When [category] is non-null only that section's keys are captured, so a
+     * saved template can be applied back to a single section.
+     */
+    fun snapshotCurrent(name: String, category: StyleCategory? = null): StyleTemplate {
         val values = LinkedHashMap<String, Any>()
         StyleKeyCatalog.ALL.forEach { spec ->
+            if (category != null && spec.category != category) return@forEach
             store.read(spec.key)?.let { values[spec.key] = it }
         }
         return StyleTemplate(
@@ -189,17 +193,6 @@ class TemplateRepository(
         if (!TemplateIds.isUser(id) || !TemplateIds.isSafe(id)) return false
         return File(filesDir, "$id.json").delete()
     }
-
-    fun markActive(id: String) {
-        PrefsBridge.putString(StyleKeys.ACTIVE_TEMPLATE_ID, id)
-    }
-
-    fun clearActive() {
-        PrefsBridge.removeByApp(StyleKeys.ACTIVE_TEMPLATE_ID)
-    }
-
-    fun activeId(): String? =
-        PrefsBridge.getString(StyleKeys.ACTIVE_TEMPLATE_ID, "").takeIf { it.isNotEmpty() }
 
     private fun allIds(): Set<String> =
         loadAll().templates.mapTo(LinkedHashSet()) { it.id }

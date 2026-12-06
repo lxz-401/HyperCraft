@@ -174,4 +174,34 @@ class TemplateValidatorTest {
         assertFalse(result.normalizedValues.containsKey(StyleKeys.SYSTEM_UI_NOTIFICATION_CARD_BG_ALPHA))
         assertEquals(1, result.warnings.size)
     }
+
+    @Test fun categoryScopeKeepsOnlyThatSection() {
+        val result = TemplateValidator().validate(
+            template(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STYLE to 2,
+                StyleKeys.SYSTEM_UI_VOLUME_ONEUI_RADIUS to 40,
+            ),
+            device,
+            StyleCategory.VOLUME,
+        )
+        assertTrue(result.isApplicable)
+        assertEquals(
+            setOf(StyleKeys.SYSTEM_UI_VOLUME_ONEUI_RADIUS),
+            result.normalizedValues.keys,
+        )
+    }
+
+    @Test fun categoryScopeIgnoresBrokenValuesElsewhere() {
+        val result = TemplateValidator().validate(
+            template(
+                StyleKeys.SYSTEM_UI_STATUSBAR_CLOCK_STYLE to "two",
+                StyleKeys.SYSTEM_UI_VOLUME_ONEUI_RADIUS to 40,
+            ),
+            device,
+            StyleCategory.VOLUME,
+        )
+        assertTrue(result.isApplicable)
+        assertTrue(result.errors.isEmpty())
+        assertEquals(40, result.normalizedValues[StyleKeys.SYSTEM_UI_VOLUME_ONEUI_RADIUS])
+    }
 }
